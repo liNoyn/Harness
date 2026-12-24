@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="Harness" width="128" height="128">
-
 # Harness
 
 **让 LeviLamina 客户端 Mod 无耦合双向协作的共享 C API 基础层。**

@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="Harness" width="128" height="128">
-
 # Harness
 
 **LeviLamina クライアント MOD 同士を、疎結合につなぐ共通 C API 基盤。**
