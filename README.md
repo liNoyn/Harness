@@ -7,8 +7,8 @@
 A shared C11 ABI hub for Minecraft Bedrock client mods on LeviLamina (Windows x64) — exchange events, resources, services, HUD lines, keybinds, and settings at run time without linking against each other.
 
 [![release](https://img.shields.io/badge/release-v0.1.0-5596f6?style=flat-square)](https://github.com/liNoyn/Harness/releases)
-[![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-62b47a?style=flat-square)](#install-players)
-[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-4f9db8?style=flat-square)](#install-players)
+![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-62b47a?style=flat-square)
+[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-4f9db8?style=flat-square)](https://github.com/LiteLDev/LeviLamina)
 [![license](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 [Get started](#install-players) · [Mod SDK](#use-it-in-your-mod) · [Releases](https://github.com/liNoyn/Harness/releases) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/liNoyn/Harness/issues) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
