@@ -20,24 +20,24 @@
   <!-- Left Group -->
   <rect x="40" y="64" width="232" height="218" class="group"/>
   <rect x="40" y="64" width="232" height="28" class="group-hdr"/>
-  <text x="52" y="83" class="group-title">描画・遠景・設計図系</text>
+  <text x="52" y="83" class="group-title">提供する側</text>
 
-  <rect x="86" y="108" width="144" height="36" class="node"/>
-  <text x="158" y="131" text-anchor="middle" class="node-text">3LR (超遠景LOD)</text>
+  <rect x="84" y="108" width="144" height="36" class="node"/>
+  <text x="156" y="131" text-anchor="middle" class="node-text">MOD A</text>
 
-  <rect x="54" y="166" width="204" height="36" class="node"/>
-  <text x="156" y="189" text-anchor="middle" class="node-text">LHolo (ホログラム設計図)</text>
+  <rect x="84" y="166" width="144" height="36" class="node"/>
+  <text x="156" y="189" text-anchor="middle" class="node-text">MOD B</text>
 
-  <rect x="86" y="224" width="144" height="36" class="node"/>
-  <text x="158" y="247" text-anchor="middle" class="node-text">Arke (シェーダー)</text>
+  <rect x="84" y="224" width="144" height="36" class="node"/>
+  <text x="156" y="247" text-anchor="middle" class="node-text">MOD C</text>
 
   <!-- Center Group -->
   <rect x="348" y="34" width="356" height="284" class="group"/>
   <rect x="348" y="34" width="356" height="28" class="group-hdr"/>
   <text x="360" y="53" class="group-title">Harness.dll (共通 C API 基盤)</text>
 
-  <rect x="386" y="78" width="280" height="36" class="node"/>
-  <text x="526" y="101" text-anchor="middle" class="node-text">オファー + リソース (画像・状態・辞書)</text>
+  <rect x="394" y="78" width="264" height="36" class="node"/>
+  <text x="526" y="101" text-anchor="middle" class="node-text">オファー + リソース (データ・状態)</text>
 
   <rect x="412" y="140" width="228" height="36" class="node"/>
   <text x="526" y="163" text-anchor="middle" class="node-text">共通ハブ (HUD行 / キー / 設定)</text>
@@ -51,46 +51,46 @@
   <!-- Right Group -->
   <rect x="774" y="26" width="306" height="296" class="group"/>
   <rect x="774" y="26" width="306" height="28" class="group-hdr"/>
-  <text x="786" y="45" class="group-title">HUD・操作・マップ・パック系</text>
+  <text x="786" y="45" class="group-title">使う側</text>
 
-  <rect x="838" y="70" width="178" height="36" class="node"/>
-  <text x="927" y="93" text-anchor="middle" class="node-text">World Atlas (ミニマップ)</text>
+  <rect x="855" y="70" width="144" height="36" class="node"/>
+  <text x="927" y="93" text-anchor="middle" class="node-text">MOD D</text>
 
-  <rect x="850" y="132" width="154" height="36" class="node"/>
-  <text x="927" y="155" text-anchor="middle" class="node-text">Kiln (Javaパック)</text>
+  <rect x="855" y="132" width="144" height="36" class="node"/>
+  <text x="927" y="155" text-anchor="middle" class="node-text">MOD E</text>
 
-  <rect x="844" y="194" width="166" height="36" class="node"/>
-  <text x="927" y="217" text-anchor="middle" class="node-text">MiniHUD (情報表示)</text>
+  <rect x="855" y="194" width="144" height="36" class="node"/>
+  <text x="927" y="217" text-anchor="middle" class="node-text">MOD F</text>
 
-  <rect x="822" y="256" width="210" height="36" class="node"/>
-  <text x="927" y="279" text-anchor="middle" class="node-text">Item Scroller (インベントリ操作)</text>
+  <rect x="855" y="256" width="144" height="36" class="node"/>
+  <text x="927" y="279" text-anchor="middle" class="node-text">MOD G</text>
 
   <!-- Left -> Center Edges -->
-  <!-- 3LR -->
-  <path d="M230 126 H308 V88 H384" class="edge" marker-end="url(#arrow)"/>
+  <!-- MOD A -->
+  <path d="M228 126 H308 V88 H392" class="edge" marker-end="url(#arrow)"/>
   <path d="M308 126 V150 H410" class="edge" marker-end="url(#arrow)"/>
-  <!-- LHolo -->
-  <path d="M258 184 H316 V96 H384" class="edge" marker-end="url(#arrow)"/>
+  <!-- MOD B -->
+  <path d="M228 184 H316 V96 H392" class="edge" marker-end="url(#arrow)"/>
   <path d="M316 158 H410" class="edge" marker-end="url(#arrow)"/>
   <path d="M316 184 V220 H432" class="edge" marker-end="url(#arrow)"/>
-  <!-- Arke -->
-  <path d="M230 242 H324 V104 H384" class="edge" marker-end="url(#arrow)"/>
+  <!-- MOD C -->
+  <path d="M228 242 H324 V104 H392" class="edge" marker-end="url(#arrow)"/>
   <path d="M324 166 H410" class="edge" marker-end="url(#arrow)"/>
   <path d="M324 242 V282 H422" class="edge" marker-end="url(#arrow)"/>
 
   <!-- Center -> Right Edges -->
-  <!-- Offers + Resources -> World Atlas, Kiln -->
-  <path d="M666 96 H750 V82 H836" class="edge" marker-end="url(#arrow)"/>
-  <path d="M750 96 V142 H848" class="edge" marker-end="url(#arrow)"/>
-  <!-- Shared Hub -> World Atlas, Kiln, MiniHUD, Item Scroller -->
-  <path d="M640 158 H740 V92 H836" class="edge" marker-end="url(#arrow)"/>
-  <path d="M740 150 H848" class="edge" marker-end="url(#arrow)"/>
-  <path d="M740 158 V206 H842" class="edge" marker-end="url(#arrow)"/>
-  <path d="M740 206 V264 H820" class="edge" marker-end="url(#arrow)"/>
-  <!-- Services -> Item Scroller -->
-  <path d="M618 220 H724 V272 H820" class="edge" marker-end="url(#arrow)"/>
-  <!-- Event Bus -> Kiln, MiniHUD, Item Scroller -->
-  <path d="M628 282 H748 V158 H848" class="edge" marker-end="url(#arrow)"/>
-  <path d="M748 218 H842" class="edge" marker-end="url(#arrow)"/>
-  <path d="M748 280 H820" class="edge" marker-end="url(#arrow)"/>
+  <!-- Offers + Resources -> MOD D, MOD E -->
+  <path d="M658 96 H750 V82 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M750 96 V142 H853" class="edge" marker-end="url(#arrow)"/>
+  <!-- Shared Hub -> MOD D, MOD E, MOD F, MOD G -->
+  <path d="M640 158 H740 V92 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 150 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 158 V206 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 206 V264 H853" class="edge" marker-end="url(#arrow)"/>
+  <!-- Services -> MOD G -->
+  <path d="M618 220 H724 V272 H853" class="edge" marker-end="url(#arrow)"/>
+  <!-- Event Bus -> MOD E, MOD F, MOD G -->
+  <path d="M628 282 H748 V158 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 218 H853" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 280 H853" class="edge" marker-end="url(#arrow)"/>
 </svg>
