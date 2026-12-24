@@ -5,6 +5,7 @@ $version = (Get-Content "$root\bin\Harness\manifest.json" -Raw | ConvertFrom-Jso
 $dist    = Join-Path $root 'dist'
 $stage   = Join-Path $root 'build\package'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+if (Test-Path $dist)  { Remove-Item $dist  -Recurse -Force }
 New-Item -ItemType Directory -Force $dist, $stage | Out-Null
 
 function Pack([string] $name, [string] $folder) {
@@ -16,19 +17,17 @@ function Pack([string] $name, [string] $folder) {
     "{0}  {1}" -f (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(), (Split-Path $zip -Leaf)
 }
 
-# Mods. No .pdb: it names folders of the machine it was built on.
-$sums = foreach ($mod in 'Harness', 'KilnHarnessBridge', 'LHoloHarnessBridge') {
-    if (-not (Test-Path "$root\bin\$mod\$mod.dll")) { Write-Warning "$mod is not built"; continue }
-    New-Item -ItemType Directory "$stage\$mod" | Out-Null
-    Copy-Item "$root\bin\$mod\$mod.dll", "$root\bin\$mod\manifest.json", "$root\LICENSE" "$stage\$mod"
-    Pack $mod $mod
-}
+# Harness mod only. No .pdb: it names folders of the machine it was built on.
+if (-not (Test-Path "$root\bin\Harness\Harness.dll")) { throw "Harness is not built" }
+New-Item -ItemType Directory "$stage\Harness" | Out-Null
+Copy-Item "$root\bin\Harness\Harness.dll", "$root\bin\Harness\manifest.json", "$root\LICENSE" "$stage\Harness"
+$sums = @(Pack 'Harness' 'Harness')
 
 # For mod authors
 $sdk = "$stage\Harness-SDK"
 New-Item -ItemType Directory $sdk | Out-Null
 Copy-Item "$root\include", "$root\examples", "$root\docs" $sdk -Recurse
-Copy-Item "$root\README.md", "$root\README.ja.md", "$root\CHANGELOG.md", "$root\LICENSE" $sdk
+Copy-Item "$root\README.md", "$root\README.ja.md", "$root\README.zh-CN.md", "$root\CHANGELOG.md", "$root\LICENSE" $sdk
 $sums = @($sums) + (Pack 'Harness-SDK' 'Harness-SDK')
 
 [IO.File]::WriteAllLines("$dist\SHA256SUMS.txt", $sums)

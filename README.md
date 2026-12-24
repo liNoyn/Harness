@@ -1,18 +1,29 @@
-<p align="left"><a href="README.ja.md">日本語</a></p>
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Harness" width="128" height="128">
 
 # Harness
 
-**Version 0.1.0** · **Author: Noyn** · **Windows x64** · **LeviLamina client 26.60** · **MIT**
+**Connect LeviLamina client mods without coupling.**
 
-A shared C API hub that lets LeviLamina client mods work together without knowing each other.
+A shared C11 ABI hub for Minecraft Bedrock client mods on LeviLamina (Windows x64) — exchange events, resources, services, HUD lines, keybinds, and settings at run time without linking against each other.
 
-```
- your mod ─┐                     ┌─ a map mod
-other mod ─┼─── Harness.dll ─────┼─ a HUD mod
-other mod ─┘      (C API)        └─ a level-of-detail mod
-```
+[![release](https://img.shields.io/badge/release-v0.1.0-3b82f6)](https://github.com/liNoyn/Harness/releases)
+[![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-22c55e)](#install-players)
+[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-06b6d4)](#install-players)
+[![license](https://img.shields.io/badge/license-MIT-3b82f6)](LICENSE)
 
-Harness does nothing visible by itself. Players install it because a mod asks for it. Mods look it up at run time, never link against it, and keep working when it is not installed.
+[Get started](#install-players) · [Mod SDK](#use-it-in-your-mod) · [Releases](https://github.com/liNoyn/Harness/releases) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/liNoyn/Harness/issues) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
+</div>
+
+---
+
+<div align="center">
+  <img src="docs/assets/flowchart.svg" alt="Harness Architecture Flowchart" width="100%">
+</div>
+
+Harness does nothing visible by itself. Players install it because a mod asks for it. Mods look it up at run time (`Harness_Find(1)`), never link against it, and keep working when it is not installed.
 
 ## What it offers
 
@@ -28,7 +39,7 @@ It is a plain C11 interface (`harness.h`), with an optional header-only C++20 wr
 
 ## Install (players)
 
-Extract the `Harness` folder of `Harness-0.1.0.zip` into the game's `mods/` folder.
+Extract the `Harness` folder from `Harness-0.1.0.zip` into the game's `mods/` folder.
 
 ## Use it in your mod
 

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="Harness Architecture Flowchart">
+  <defs>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L9 5 L0 9 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arr-l" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10 1 L1 5 L10 9 z" fill="#22d3ee"/>
+    </marker>
+  </defs>
+  <style>
+    .bg { fill: #0d1117; stroke: #30363d; stroke-width: 1.5; }
+    .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
+    .hub { fill: #161b22; stroke: #22d3ee; stroke-width: 2; }
+    .card { fill: #1f242c; stroke: #3b434d; stroke-width: 1; }
+    .pill { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
+    .title { fill: #e6edf3; font: 600 14px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .hub-title { fill: #22d3ee; font: 700 16px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .sub { fill: #8b949e; font: 500 11.5px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .item { fill: #e6edf3; font: 600 13px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .mono { fill: #79c0ff; font: 600 11.5px ui-monospace, 'Cascadia Code', Consolas, monospace; }
+    .line { stroke: #22d3ee; stroke-width: 2; fill: none; }
+    .step-bg { fill: #161b22; stroke: #30363d; stroke-width: 1; }
+    .step-num { fill: #22d3ee; font: 700 12px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .step-txt { fill: #c9d1d9; font: 500 12px system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  </style>
+
+  <!-- Background -->
+  <rect x="1" y="1" width="958" height="398" rx="14" class="bg"/>
+
+  <!-- Left Panel: Providers / Mods -->
+  <rect x="24" y="24" width="236" height="276" rx="10" class="panel"/>
+  <text x="142" y="50" text-anchor="middle" class="title">Providers / Other Mods</text>
+  <text x="142" y="68" text-anchor="middle" class="sub">Expose data, services &amp; keys</text>
+
+  <rect x="42" y="84" width="200" height="40" rx="7" class="card"/>
+  <text x="142" y="109" text-anchor="middle" class="item">Kiln (Packs &amp; Textures)</text>
+
+  <rect x="42" y="136" width="200" height="40" rx="7" class="card"/>
+  <text x="142" y="161" text-anchor="middle" class="item">Arke (Shader State)</text>
+
+  <rect x="42" y="188" width="200" height="40" rx="7" class="card"/>
+  <text x="142" y="213" text-anchor="middle" class="item">LHolo (Hotkeys &amp; HUD)</text>
+
+  <rect x="42" y="240" width="200" height="40" rx="7" class="card"/>
+  <text x="142" y="265" text-anchor="middle" class="item">Your Mod</text>
+
+  <!-- Center Panel: Harness Hub -->
+  <rect x="332" y="24" width="296" height="276" rx="12" class="hub"/>
+  <text x="480" y="52" text-anchor="middle" class="hub-title">Harness.dll (C11 ABI Hub)</text>
+  <text x="480" y="71" text-anchor="middle" class="mono">Harness_Find(1) · No static link</text>
+
+  <rect x="352" y="88" width="256" height="34" rx="6" class="pill"/>
+  <text x="480" y="110" text-anchor="middle" class="item">Offers — Contract-based discovery</text>
+
+  <rect x="352" y="130" width="256" height="34" rx="6" class="pill"/>
+  <text x="480" y="152" text-anchor="middle" class="item">Events — Pub/Sub, Main Thread, Hooks</text>
+
+  <rect x="352" y="172" width="256" height="34" rx="6" class="pill"/>
+  <text x="480" y="194" text-anchor="middle" class="item">Resources — Ref-counted &amp; On-demand</text>
+
+  <rect x="352" y="214" width="256" height="34" rx="6" class="pill"/>
+  <text x="480" y="236" text-anchor="middle" class="item">Services — Unload-safe Function Tables</text>
+
+  <rect x="352" y="256" width="256" height="32" rx="6" class="pill"/>
+  <text x="480" y="277" text-anchor="middle" class="item">HUD · Keys (Conflicts) · Settings</text>
+
+  <!-- Right Panel: Consumers / Mods -->
+  <rect x="700" y="24" width="236" height="276" rx="10" class="panel"/>
+  <text x="818" y="50" text-anchor="middle" class="title">Consumers / Other Mods</text>
+  <text x="818" y="68" text-anchor="middle" class="sub">Read, subscribe &amp; rebind</text>
+
+  <rect x="718" y="84" width="200" height="40" rx="7" class="card"/>
+  <text x="818" y="109" text-anchor="middle" class="item">LLLayerRidge (LOD)</text>
+
+  <rect x="718" y="136" width="200" height="40" rx="7" class="card"/>
+  <text x="818" y="161" text-anchor="middle" class="item">MiniHUD / Info Overlays</text>
+
+  <rect x="718" y="188" width="200" height="40" rx="7" class="card"/>
+  <text x="818" y="213" text-anchor="middle" class="item">World Atlas (Minimap)</text>
+
+  <rect x="718" y="240" width="200" height="40" rx="7" class="card"/>
+  <text x="818" y="265" text-anchor="middle" class="item">Item Scroller &amp; Others</text>
+
+  <!-- Bidirectional Arrows -->
+  <line x1="264" y1="162" x2="328" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
+  <line x1="632" y1="162" x2="696" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
+
+  <!-- Bottom Lifecycle Strip -->
+  <rect x="24" y="320" width="290" height="56" rx="8" class="step-bg"/>
+  <text x="42" y="343" class="step-num">1. Runtime Lookup</text>
+  <text x="42" y="362" class="step-txt">Connect via Harness_Find(1); optional</text>
+
+  <line x1="316" y1="348" x2="332" y2="348" class="line" marker-end="url(#arr-r)"/>
+
+  <rect x="335" y="320" width="290" height="56" rx="8" class="step-bg"/>
+  <text x="353" y="343" class="step-num">2. Exchange via Contracts</text>
+  <text x="353" y="362" class="step-txt">No direct DLL coupling or mod names</text>
+
+  <line x1="627" y1="348" x2="643" y2="348" class="line" marker-end="url(#arr-r)"/>
+
+  <rect x="646" y="320" width="290" height="56" rx="8" class="step-bg"/>
+  <text x="664" y="343" class="step-num">3. Safe Unload</text>
+  <text x="664" y="362" class="step-txt">close() drains leases &amp; removes entries</text>
+</svg>
