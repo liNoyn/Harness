@@ -66,7 +66,7 @@ gApi->setHudLine(gMod, &hud);
 ```c
 if (HARNESS_API_HAS(gApi, acquireService)) {
     HarnessServiceLease lease = HARNESS_ZERO_INIT(HarnessServiceLease);
-    if (gApi->acquireService("kiln:assets", 1, &lease) == HARNESS_OK) {
+    if (gApi->acquireService("mymod:assets", 1, &lease) == HARNESS_OK) {
         /* lease.table を利用 */
         gApi->releaseService(&lease);
     }

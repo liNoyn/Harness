@@ -26,7 +26,7 @@ harness::publishOffer(client, "mymod:offer/block-textures", HARNESS_CONTRACT_BLO
 
 - データを変えたら、オファーも置き直します。使う側はそれを見て読み直します。
 - やめるときは `clearResource` でオファーを消します。`close()` すれば全部消えます。
-- 数が多いときは、データを数フレームに分けて置くと、ゲームが止まりません。実例は `adapters/kiln_bridge/KilnHarnessBridge.cpp` の `shareTextures` です。
+- 数が多いときは、データを数フレームに分けて置くと、ゲームが止まりません。
 
 ## 使う側
 

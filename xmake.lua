@@ -83,21 +83,6 @@ target("ExamplePeerB")
     levi_mod("Harness example: uses ExamplePeerA", {"Harness"})
     add_files("examples/PeerBMod.cpp", "src/host/MemoryOperators.cpp")
 
-target("KilnHarnessBridge")
-    set_default(false)
-    levi_mod("Connects Kiln to Harness", {"Harness"}, {"Kiln"})
-    add_files("adapters/kiln_bridge/KilnHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
-
-target("LLRHarnessBridge")
-    set_default(false)
-    levi_mod("Harness example: follows Kiln through Harness", {"Harness"}, {"KilnHarnessBridge", "LLLayerRidge"})
-    add_files("adapters/llr_bridge/LLRHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
-
-target("LHoloHarnessBridge")
-    set_default(false)
-    levi_mod("Connects LHolo to Harness", {"Harness"}, {"LHolo"})
-    add_files("adapters/lholo_bridge/LHoloHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
-
 -- Standalone test targets (no game runtime required, warnings treated as errors)
 target("HarnessBare")
     set_toolchains("clang-cl")

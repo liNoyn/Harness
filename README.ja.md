@@ -34,7 +34,7 @@ Harness だけを入れても、見た目は何も変わりません。Harness �
 | 機能 | 概要 | 主な API |
 |---|---|---|
 | オファー | 「ブロックの画像があります」「使います」を、相手の MOD 名ではなく規格で結びつける | `offers.h` / `offers.hpp` |
-| イベントバス | pub/sub、ワイルドカード（`kiln:*`, `*`）、クライアントスレッド配送、優先度付き同期フックによる **キャンセル／ペイロード改変** | `subscribe`, `publish`, `dispatchEvent`, `cancelEvent`, `rewriteEvent` |
+| イベントバス | pub/sub、ワイルドカード（`mymod:*`, `*`）、クライアントスレッド配送、優先度付き同期フックによる **キャンセル／ペイロード改変** | `subscribe`, `publish`, `dispatchEvent`, `cancelEvent`, `rewriteEvent` |
 | 共有リソース | 16 バイト整列の不変スナップショット、多段フォールバック対応オンデマンド供給、単調増加リビジョン・参照カウント管理 | `setResource`, `provideResources`, `acquireResource`, `releaseResource`, `readResources`, `resourceRevision` |
 | 型付きサービス | バージョン付き C 関数ポインタ表の公開、**アンロード安全なスコープ借用 (`ServiceLease`)**、`service.added` / `service.removed` 同期通知 | `addService`, `getService`, `acquireService`, `releaseService`, `readServices` |
 | ドメイン共通ハブ | HUD 行（順序・リビジョン）、キーバインド（正規化コードによる競合検出・再バインド・トリガー）、設定（5 型検証・保存通知） | `setHudLine` / `readHud`, `addKey` / `bindKey` / `pressKey`, `addSetting` / `getSetting` / `setSetting` |
@@ -92,7 +92,6 @@ bool disable() {
 - `include/harness/harness.hpp` — C++20 ヘッダーオンリーラッパー（RAII、`ServiceTracker`、`ResourceWatcher`）
 - `src/core/` — ゲーム非依存のハブ本体（スレッド安全・再入安全・アンロード安全）
 - `src/host/` — LeviLamina Client ホスト接続（ログ、クライアントスレッド配送、安全シャットダウン）
-- `adapters/` — Harness 未対応の MOD をつなぐ接続 MOD（Kiln、LHolo）と、LLLayerRidge の検出例
 - `examples/` — 双方向連携サンプル（`PeerAMod.cpp` ⇄ `PeerBMod.cpp`）
 - `tests/` — ゲーム不要のテストスイート（純粋 C11 ピア DLL `peer_c.c` + 8 スレッド並行ストレステスト含む）
 

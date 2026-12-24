@@ -13,7 +13,7 @@
  *     api->close(me);   // in disable(), before your DLL can be unloaded
  *
  * Rules:
- *  - Every registered name is "<namespace>:<path>", e.g. "kiln:pack.changed".
+ *  - Every registered name is "<namespace>:<path>", e.g. "mymod:pack.changed".
  *    The namespace is the mod name given to open(), lower-cased, with any
  *    character outside [a-z0-9_.-] replaced by '_' ("Item Scroller" ->
  *    "item_scroller"). Paths use [a-z0-9_.-/].
