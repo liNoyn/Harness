@@ -9,9 +9,9 @@ There is no fixed split between providers and consumers. Every connected mod can
 
 ```mermaid
 flowchart LR
-    A["Mod A (e.g. Arke)"] <-->|C11 ABI, looked up at run time| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
-    B["Mod B (e.g. MiniHUD / World Atlas)"] <-->|C11 ABI, looked up at run time| H
-    C["Mod C (e.g. Item Scroller / ModMenu)"] <-->|C11 ABI, looked up at run time| H
+    A["Mod A"] <-->|C11 ABI, looked up at run time| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
+    B["Mod B"] <-->|C11 ABI, looked up at run time| H
+    C["Mod C"] <-->|C11 ABI, looked up at run time| H
 ```
 
 ### Layers
@@ -47,9 +47,9 @@ flowchart LR
 
 ## Namespaces and ownership
 
-- `open("Item Scroller", "1.0.0", &mod)` gives the namespace `item_scroller` (lower-cased; anything outside `[a-z0-9_.-]` becomes `_`).
+- `open("My Mod", "1.0.0", &mod)` gives the namespace `my_mod` (lower-cased; anything outside `[a-z0-9_.-]` becomes `_`).
 - `"harness"` is reserved for the built-in lifecycle events.
-- **Register, update, publish**: only in your own namespace (`item_scroller:...`). Writing into another mod's namespace returns `HARNESS_E_OWNER`.
+- **Register, update, publish**: only in your own namespace (`my_mod:...`). Writing into another mod's namespace returns `HARNESS_E_OWNER`.
 - **Read, subscribe, hook, call**: open to every mod (two-way cooperation).
 
 ## Independence from load order

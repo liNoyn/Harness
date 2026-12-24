@@ -8,15 +8,15 @@
  *
  *     HarnessApi const* api = Harness_Find(1);
  *     HarnessMod me = 0;
- *     if (api && api->open("MiniHUD", "0.3.0", &me) == HARNESS_OK) { ... }
+ *     if (api && api->open("MyMod", "1.0.0", &me) == HARNESS_OK) { ... }
  *     ...
  *     api->close(me);   // in disable(), before your DLL can be unloaded
  *
  * Rules:
  *  - Every registered name is "<namespace>:<path>", e.g. "mymod:pack.changed".
  *    The namespace is the mod name given to open(), lower-cased, with any
- *    character outside [a-z0-9_.-] replaced by '_' ("Item Scroller" ->
- *    "item_scroller"). Paths use [a-z0-9_.-/].
+ *    character outside [a-z0-9_.-] replaced by '_' ("My Mod" ->
+ *    "my_mod"). Paths use [a-z0-9_.-/].
  *  - A mod may register/publish/mutate under its own namespace only; any mod
  *    may read, subscribe, hook, acquire resources, borrow services, trigger or
  *    rebind keys, and read/write settings.
@@ -243,7 +243,7 @@ typedef void (*HarnessReadHudFn)(void* user, HarnessHudLine const* line);
 
 /* ---- keys --------------------------------------------------------------- */
 
-/* Where a key works. Item Scroller's keys inside a chest do not disturb a key
+/* Where a key works. Keys used inside a screen do not disturb a key
  * that only works while playing. */
 #define HARNESS_KEY_IN_GAME   1u /* while playing, no screen open */
 #define HARNESS_KEY_IN_SCREEN 2u /* while a screen is open */

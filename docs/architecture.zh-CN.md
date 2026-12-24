@@ -9,9 +9,9 @@ Harness 是一个双向枢纽：**其他 Mod ⇄ Harness.dll（C API）⇄ 其�
 
 ```mermaid
 flowchart LR
-    A["Mod A（例：Arke）"] <-->|运行时解析 C11 ABI| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
-    B["Mod B（例：MiniHUD / World Atlas）"] <-->|运行时解析 C11 ABI| H
-    C["Mod C（例：Item Scroller / ModMenu）"] <-->|运行时解析 C11 ABI| H
+    A["Mod A"] <-->|运行时解析 C11 ABI| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
+    B["Mod B"] <-->|运行时解析 C11 ABI| H
+    C["Mod C"] <-->|运行时解析 C11 ABI| H
 ```
 
 ### 分层
@@ -47,9 +47,9 @@ flowchart LR
 
 ## 命名空间与所有权
 
-- `open("Item Scroller", "1.0.0", &mod)` 得到的命名空间是 `item_scroller`（转为小写，`[a-z0-9_.-]` 以外的字符变为 `_`）。
+- `open("My Mod", "1.0.0", &mod)` 得到的命名空间是 `my_mod`（转为小写，`[a-z0-9_.-]` 以外的字符变为 `_`）。
 - `"harness"` 是内置生命周期事件的保留命名空间。
-- **注册、更新、发布**：只能在自己的命名空间（`item_scroller:...`）。写入其他 Mod 的命名空间会返回 `HARNESS_E_OWNER`。
+- **注册、更新、发布**：只能在自己的命名空间（`my_mod:...`）。写入其他 Mod 的命名空间会返回 `HARNESS_E_OWNER`。
 - **读取、订阅、挂钩、调用**：对所有 Mod 开放（双向协作）。
 
 ## 不依赖加载顺序

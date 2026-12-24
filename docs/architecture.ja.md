@@ -9,9 +9,9 @@ Harness は **「他Mod ⇄ Harness.dll (C API 基盤) ⇄ 他Mod」** の双方
 
 ```mermaid
 flowchart LR
-    A["Mod A (例: Arke)"] <-->|C11 ABI 実行時解決| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
-    B["Mod B (例: MiniHUD / World Atlas)"] <-->|C11 ABI 実行時解決| H
-    C["Mod C (例: Item Scroller / ModMenu)"] <-->|C11 ABI 実行時解決| H
+    A["Mod A"] <-->|C11 ABI 実行時解決| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
+    B["Mod B"] <-->|C11 ABI 実行時解決| H
+    C["Mod C"] <-->|C11 ABI 実行時解決| H
 ```
 
 ### レイヤー分離
@@ -47,9 +47,9 @@ flowchart LR
 
 ## 名前空間と所有権
 
-- `open("Item Scroller", "1.0.0", &mod)` を呼ぶと、名前空間は `item_scroller` に正規化されます（小文字化、`[a-z0-9_.-]` 以外は `_`）。
+- `open("My Mod", "1.0.0", &mod)` を呼ぶと、名前空間は `my_mod` に正規化されます（小文字化、`[a-z0-9_.-]` 以外は `_`）。
 - `"harness"` は組み込みライフサイクルイベント用の予約名前空間です。
-- **登録・更新・発行**: 自分の名前空間（`item_scroller:...`）のみ許可。他 MOD の名前空間へ書き込むと `HARNESS_E_OWNER` を返します。
+- **登録・更新・発行**: 自分の名前空間（`my_mod:...`）のみ許可。他 MOD の名前空間へ書き込むと `HARNESS_E_OWNER` を返します。
 - **読み取り・購読・フック・呼び出し**: 全 MOD に対して自由（双方向連携）。
 
 ## ロード順非依存の設計

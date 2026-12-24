@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT
  * Offers: how mods find each other's data without knowing each other's names.
  *
- *     Mod A --+                      +-- LLLayerRidge
- *     Mod B --+-- "block textures" --+-- World Atlas
- *     Mod C --+                      +-- Arke
+ *     Mod A --+                      +-- Mod D
+ *     Mod B --+-- "block textures" --+-- Mod E
+ *     Mod C --+                      +-- Mod F
  *
  * An offer is an ordinary Harness resource. Its type is the contract it
  * follows, so a consumer looks for the type, never for a mod. Its data is
