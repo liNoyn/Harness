@@ -4,7 +4,7 @@ version = "0.1.0"
 
 [info]
 name = "Harness"
-description = "Shared C API hub that lets LeviLamina client mods work together."
+description = "A shared C API for Minecraft Bedrock client mods on LeviLamina."
 tags = ["platform:levilamina", "type:mod", "client", "library", "api"]
 
 [[variants.""]]
