@@ -75,10 +75,10 @@ You need no permission or change in Harness to connect your mod, or to define yo
 
 ## Documentation
 
-The guides are in Japanese; the headers are documented in English.
+The guides are available in English, [Japanese](README.ja.md) and [Chinese](README.zh-CN.md); the headers are documented in English.
 
 - [harness.h](include/harness/harness.h): the whole C API with its rules
-- [Offers and contracts](docs/contracts.ja.md) · [C quick start](docs/quickstart-c.ja.md) · [C API reference](docs/c-api-reference.ja.md) · [C++ guide](docs/cpp-guide.ja.md) · [Architecture](docs/architecture.ja.md)
+- [Offers and contracts](docs/contracts.md) · [C quick start](docs/quickstart-c.md) · [C API reference](docs/c-api-reference.md) · [C++ guide](docs/cpp-guide.md) · [Architecture](docs/architecture.md)
 - [examples/](examples/): two C++ mods that work together, and a pure C one
 
 ## Compatibility

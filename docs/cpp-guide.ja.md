@@ -1,5 +1,7 @@
 # Harness C++20 統合ガイド
 
+[English](cpp-guide.md) · [日本語](cpp-guide.ja.md) · [简体中文](cpp-guide.zh-CN.md)
+
 C++20 の MOD からは [harness.hpp](../include/harness/harness.hpp) を使うと、RAII・型安全な設定操作・ロード順非依存のサービス/リソース追跡を簡潔に書けます。
 
 ## 1. 導入手順

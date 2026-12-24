@@ -1,5 +1,7 @@
 # 相手を知らずに連携する（オファーと規格）
 
+[English](contracts.md) · [日本語](contracts.ja.md) · [简体中文](contracts.zh-CN.md)
+
 ```
 MOD A ─┐                       ┌─ LLLayerRidge
 MOD B ─┼─「ブロック画像 v1」─┼─ World Atlas

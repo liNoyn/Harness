@@ -1,5 +1,7 @@
 # Harness C11 ABI リファレンス (v1)
 
+[English](c-api-reference.md) · [日本語](c-api-reference.ja.md) · [简体中文](c-api-reference.zh-CN.md)
+
 ヘッダー: [harness.h](../include/harness/harness.h) / 規約定数: [conventions.h](../include/harness/conventions.h)
 
 ## 1. 検出と接続・補助マクロ

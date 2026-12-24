@@ -75,10 +75,10 @@ bool disable() {
 
 ## 文档
 
-详细指南目前为日文，头文件中的 API 注释为英文。
+指南提供[英文](README.md)、[日文](README.ja.md)和中文版本；头文件中的 API 注释为英文。
 
 - [harness.h](include/harness/harness.h)：完整 C11 API 定义与规则
-- [Offers 与契约](docs/contracts.ja.md) · [C 快速入门](docs/quickstart-c.ja.md) · [C API 参考](docs/c-api-reference.ja.md) · [C++ 指南](docs/cpp-guide.ja.md) · [架构设计](docs/architecture.ja.md)
+- [Offers 与契约](docs/contracts.zh-CN.md) · [C 快速入门](docs/quickstart-c.zh-CN.md) · [C API 参考](docs/c-api-reference.zh-CN.md) · [C++ 指南](docs/cpp-guide.zh-CN.md) · [架构设计](docs/architecture.zh-CN.md)
 - [examples/](examples/)：两个互相协作的 C++ 示例 Mod 与一个纯 C 示例
 
 ## 兼容性

@@ -1,5 +1,7 @@
 # Harness C11 クイックスタート
 
+[English](quickstart-c.md) · [日本語](quickstart-c.ja.md) · [简体中文](quickstart-c.zh-CN.md)
+
 純粋な C11（C++ 不要）から `Harness.dll` を利用するための最短ガイドです。
 動作する完全サンプルは [examples/PureCStarter.c](../examples/PureCStarter.c) にあります。
 
