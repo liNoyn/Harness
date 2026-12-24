@@ -243,18 +243,25 @@ typedef void (*HarnessReadHudFn)(void* user, HarnessHudLine const* line);
 
 /* ---- keys --------------------------------------------------------------- */
 
+/* Where a key works. Item Scroller's keys inside a chest do not disturb a key
+ * that only works while playing. */
+#define HARNESS_KEY_IN_GAME   1u /* while playing, no screen open */
+#define HARNESS_KEY_IN_SCREEN 2u /* while a screen is open */
+
 /* A keybind action. The owning mod detects its own input; Harness tracks all
  * actions, detects conflicts (using canonical chord comparison), and lets
  * other mods rebind or trigger them. */
 typedef struct HarnessKey {
     uint32_t    structSize;
-    uint32_t    conflicts; /* out: count of other actions sharing the same chord */
+    uint32_t    conflicts; /* out: how many keys of other mods clash with this one */
     char const* name;
     char const* label;
     char const* keys; /* e.g. "LEFT_CONTROL,C"; "" when unbound */
     void (*onPress)(void* user);                 /* may be NULL */
     int (*onBind)(void* user, char const* keys); /* nonzero accepts; NULL = read-only */
     void* user;
+    uint32_t contexts; /* HARNESS_KEY_IN_GAME | HARNESS_KEY_IN_SCREEN; 0 = both */
+    uint32_t reserved;
 } HarnessKey;
 /* Callback and user fields are NULL during enumeration. */
 typedef void (*HarnessReadKeyFn)(void* user, HarnessKey const* key);
@@ -369,6 +376,10 @@ typedef struct HarnessApi {
     HarnessStatus (*getSetting)(char const* name, HarnessValue* value);
     HarnessStatus (*setSetting)(char const* name, HarnessValue const* value);
     HarnessStatus (*readSettings)(char const* prefix, HarnessReadSettingFn read, void* user);
+
+    /* The keys of other mods that clash with this one: the same chord in the
+     * same context. CONTROL, SHIFT and ALT without a side match both sides. */
+    HarnessStatus (*readKeyConflicts)(char const* name, HarnessReadKeyFn read, void* user);
 } HarnessApi;
 
 /* Exported by Harness.dll. Returns NULL if Harness is older than minVersion. */

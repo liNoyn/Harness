@@ -78,6 +78,11 @@ target("LLRHarnessBridge")
     levi_mod("0.1.0")
     add_files("adapters/llr_bridge/LLRHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
 
+target("LHoloHarnessBridge")
+    set_default(false)
+    levi_mod("0.1.0")
+    add_files("adapters/lholo_bridge/LHoloHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
+
 -- Standalone test targets (no game runtime required, warnings treated as errors)
 target("HarnessBare")
     set_toolchains("clang-cl")

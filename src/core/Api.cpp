@@ -188,6 +188,10 @@ HarnessStatus api_readKeys(HarnessReadKeyFn read, void* user) {
     return guardStatus("readKeys", [&]() { return Hub::instance().readKeys(read, user); });
 }
 
+HarnessStatus api_readKeyConflicts(char const* name, HarnessReadKeyFn read, void* user) {
+    return guardStatus("readKeyConflicts", [&]() { return Hub::instance().readKeyConflicts(name, read, user); });
+}
+
 HarnessStatus api_addSetting(HarnessMod mod, HarnessSetting const* setting, HarnessId* out) {
     return guardStatus("addSetting", [&]() { return Hub::instance().addSetting(mod, setting, out); });
 }
@@ -219,7 +223,7 @@ static_assert(sizeof(HarnessResourceInfo) == 40);
 static_assert(sizeof(HarnessServiceInfo) == 24);
 static_assert(sizeof(HarnessServiceLease) == 24);
 static_assert(sizeof(HarnessHudLine) == 40);
-static_assert(sizeof(HarnessKey) == 56);
+static_assert(sizeof(HarnessKey) == 64);
 static_assert(sizeof(HarnessValue) == 40);
 static_assert(sizeof(HarnessSetting) == 104);
 
@@ -277,6 +281,8 @@ HarnessApi const gApi = {
     api_getSetting,
     api_setSetting,
     api_readSettings,
+
+    api_readKeyConflicts,
 };
 
 } // namespace

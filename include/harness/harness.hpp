@@ -94,6 +94,7 @@ struct KeySnapshot {
     std::string label;
     std::string keys;
     uint32_t    conflicts{};
+    uint32_t    contexts{};
 };
 
 struct SettingSnapshot {
@@ -747,7 +748,8 @@ public:
         char const*                      label,
         char const*                      keys,
         std::function<void()>            onPress = nullptr,
-        std::function<bool(char const*)> onBind  = nullptr
+        std::function<bool(char const*)> onBind  = nullptr,
+        uint32_t                         contexts = 0
     ) {
         if (!*this) return 0;
         struct KeyCb {
@@ -760,6 +762,7 @@ public:
         key.label         = label;
         key.keys          = keys;
         key.user          = holder.get();
+        key.contexts      = contexts;
         if (holder->press) {
             key.onPress = [](void* u) {
                 detail::CallbackScope scope;
@@ -790,18 +793,13 @@ public:
 
     std::vector<KeySnapshot> readKeys() const {
         std::vector<KeySnapshot> out;
-        if (!*this) return out;
-        mApi->readKeys(
-            [](void* u, HarnessKey const* k) {
-                static_cast<std::vector<KeySnapshot>*>(u)->push_back({
-                    k->name ? k->name : "",
-                    k->label ? k->label : "",
-                    k->keys ? k->keys : "",
-                    k->conflicts,
-                });
-            },
-            &out
-        );
+        if (*this) mApi->readKeys(collectKey, &out);
+        return out;
+    }
+    /* The keys of other mods that clash with this one. */
+    std::vector<KeySnapshot> readKeyConflicts(char const* name) const {
+        std::vector<KeySnapshot> out;
+        if (*this && HARNESS_API_HAS(mApi, readKeyConflicts)) mApi->readKeyConflicts(name, collectKey, &out);
         return out;
     }
 
@@ -1166,6 +1164,12 @@ public:
     }
 
 private:
+    static void collectKey(void* user, HarnessKey const* k) {
+        static_cast<std::vector<KeySnapshot>*>(user)->push_back(
+            {k->name ? k->name : "", k->label ? k->label : "", k->keys ? k->keys : "", k->conflicts, k->contexts}
+        );
+    }
+
     void trackById(HarnessId id, std::shared_ptr<void>&& storage) {
         std::lock_guard lock(mOwnedMutex);
         mOwnedById.emplace(id, std::move(storage));

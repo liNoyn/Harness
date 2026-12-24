@@ -293,6 +293,37 @@ std::string Hub::canonicalizeChord(std::string_view raw) {
     return out;
 }
 
+bool Hub::keysClash(KeyEntry const& a, KeyEntry const& b) {
+    constexpr uint32_t kEverywhere = HARNESS_KEY_IN_GAME | HARNESS_KEY_IN_SCREEN;
+    if (a.owner == b.owner || a.canonicalChord.empty() || b.canonicalChord.empty()) return false;
+    if (((a.contexts ? a.contexts : kEverywhere) & (b.contexts ? b.contexts : kEverywhere)) == 0) return false;
+    if (a.canonicalChord == b.canonicalChord) return true;
+    /* "CONTROL" stands for either side: compare without the sides, then make
+     * sure that no modifier is on the left in one and on the right in the other. */
+    struct Shape {
+        std::vector<std::string> tokens;
+        uint32_t                 left{}, right{};
+    };
+    auto shape = [](std::string_view chord) {
+        static constexpr std::string_view kModifiers[] = {"CONTROL", "SHIFT", "ALT", "SUPER"};
+        Shape                             out;
+        for (size_t start = 0; start <= chord.size();) {
+            size_t           end   = std::min(chord.find('+', start), chord.size());
+            std::string_view token = chord.substr(start, end - start);
+            for (uint32_t i = 0; i < std::size(kModifiers); ++i) {
+                if (token.starts_with("LEFT_") && token.substr(5) == kModifiers[i]) out.left |= 1u << i, token = kModifiers[i];
+                else if (token.starts_with("RIGHT_") && token.substr(6) == kModifiers[i]) out.right |= 1u << i, token = kModifiers[i];
+            }
+            out.tokens.emplace_back(token);
+            start = end + 1;
+        }
+        std::sort(out.tokens.begin(), out.tokens.end());
+        return out;
+    };
+    Shape x = shape(a.canonicalChord), y = shape(b.canonicalChord);
+    return x.tokens == y.tokens && (x.left & y.right) == 0 && (x.right & y.left) == 0;
+}
+
 Hub::ModEntry* Hub::findModLocked(HarnessMod mod) {
     auto it = mMods.find(mod);
     return it == mMods.end() ? nullptr : it->second.get();
@@ -1455,6 +1486,9 @@ uint64_t Hub::hudRevision() const noexcept {
 HarnessStatus Hub::addKey(HarnessMod mod, HarnessKey const* key, HarnessId* out) {
     if (out) *out = 0;
     if (!key || !hasV1Size(key) || !key->name) return HARNESS_E_ARGUMENT;
+    if (HARNESS_STRUCT_HAS(key, HarnessKey, contexts) && (key->contexts & ~(HARNESS_KEY_IN_GAME | HARNESS_KEY_IN_SCREEN)) != 0) {
+        return HARNESS_E_ARGUMENT;
+    }
     std::string_view ns, path;
     if (!parseName(key->name, ns, path)) return HARNESS_E_ARGUMENT;
 
@@ -1477,6 +1511,7 @@ HarnessStatus Hub::addKey(HarnessMod mod, HarnessKey const* key, HarnessId* out)
         e.onPress        = key->onPress;
         e.onBind         = key->onBind;
         e.user           = key->user;
+        e.contexts       = HARNESS_STRUCT_HAS(key, HarnessKey, contexts) ? key->contexts : 0;
         e.slot           = std::make_shared<CallbackSlot>(CallbackSlot{id, mod, true, false, 0});
         mKeys.emplace(key->name, std::move(e));
     }
@@ -1566,37 +1601,59 @@ HarnessStatus Hub::pressKey(char const* name) {
     return ok ? HARNESS_OK : HARNESS_E_REJECTED;
 }
 
-HarnessStatus Hub::readKeys(HarnessReadKeyFn read, void* user) {
-    if (!read) return HARNESS_E_ARGUMENT;
-    struct Snap {
-        std::string name;
-        std::string label;
-        std::string keys;
-        uint32_t    conflicts{};
-    };
-    std::vector<Snap> list;
-    {
-        std::lock_guard                           lock(mMutex);
-        std::unordered_map<std::string, uint32_t> freq;
-        for (auto const& [k, v] : mKeys) {
-            if (!v.canonicalChord.empty()) ++freq[v.canonicalChord];
-        }
-        list.reserve(mKeys.size());
-        for (auto const& [k, v] : mKeys) {
-            uint32_t c = (!v.canonicalChord.empty() && freq[v.canonicalChord] > 1) ? (freq[v.canonicalChord] - 1) : 0;
-            list.push_back({v.name, v.label, v.keys, c});
-        }
-    }
-    std::sort(list.begin(), list.end(), [](Snap const& a, Snap const& b) { return a.name < b.name; });
-    for (auto const& s : list) {
+namespace {
+
+struct KeyRow {
+    std::string name;
+    std::string label;
+    std::string keys;
+    uint32_t    contexts{};
+    uint32_t    conflicts{};
+};
+
+void deliverKeys(std::vector<KeyRow>& rows, HarnessReadKeyFn read, void* user) {
+    std::sort(rows.begin(), rows.end(), [](KeyRow const& a, KeyRow const& b) { return a.name < b.name; });
+    for (auto const& r : rows) {
         HarnessKey k{};
         k.structSize = sizeof(k);
-        k.conflicts  = s.conflicts;
-        k.name       = s.name.c_str();
-        k.label      = s.label.c_str();
-        k.keys       = s.keys.c_str();
+        k.conflicts  = r.conflicts;
+        k.name       = r.name.c_str();
+        k.label      = r.label.c_str();
+        k.keys       = r.keys.c_str();
+        k.contexts   = r.contexts;
         safeInvoke("readKeys", [&]() { read(user, &k); });
     }
+}
+
+} // namespace
+
+HarnessStatus Hub::readKeys(HarnessReadKeyFn read, void* user) {
+    if (!read) return HARNESS_E_ARGUMENT;
+    std::vector<KeyRow> rows;
+    {
+        std::lock_guard lock(mMutex);
+        rows.reserve(mKeys.size());
+        for (auto const& [name, key] : mKeys) {
+            uint32_t conflicts = 0;
+            for (auto const& [otherName, other] : mKeys) conflicts += keysClash(key, other);
+            rows.push_back({key.name, key.label, key.keys, key.contexts, conflicts});
+        }
+    }
+    deliverKeys(rows, read, user);
+    return HARNESS_OK;
+}
+
+HarnessStatus Hub::readKeyConflicts(char const* name, HarnessReadKeyFn read, void* user) {
+    if (!name || !read) return HARNESS_E_ARGUMENT;
+    std::vector<KeyRow> rows;
+    {
+        std::lock_guard lock(mMutex);
+        auto            it = mKeys.find(name);
+        if (it == mKeys.end()) return HARNESS_E_NOT_FOUND;
+        for (auto const& [otherName, other] : mKeys)
+            if (keysClash(it->second, other)) rows.push_back({other.name, other.label, other.keys, other.contexts, 1});
+    }
+    deliverKeys(rows, read, user);
     return HARNESS_OK;
 }
 
