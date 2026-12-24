@@ -1,5 +1,7 @@
 # Harness アーキテクチャ設計
 
+[English](architecture.md) · [日本語](architecture.ja.md) · [简体中文](architecture.zh-CN.md)
+
 ## 全体構造
 
 Harness は **「他Mod ⇄ Harness.dll (C API 基盤) ⇄ 他Mod」** の双方向ハブです。
