@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: windows-latest
+    runs-on: windows-2022 # VS 2022: the newer STL wants a newer Clang than the runner has
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +17,7 @@ jobs:
       - run: .\tools\test.ps1
       - run: .\tools\test.ps1 -Asan
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022 # VS 2022: the newer STL wants a newer Clang than the runner has
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
