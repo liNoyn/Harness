@@ -6,10 +6,10 @@
 
 面向 Windows x64 Minecraft Bedrock（LeviLamina 客户端）的通用 C11 ABI 枢纽：各 Mod 无需静态链接或互相了解，即可在运行时共享事件、资源、服务、HUD、按键与设置。
 
-[![release](https://img.shields.io/badge/release-v0.1.0-3b82f6)](https://github.com/liNoyn/Harness/releases)
-[![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-22c55e)](#安装玩家)
-[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-06b6d4)](#安装玩家)
-[![license](https://img.shields.io/badge/license-MIT-3b82f6)](LICENSE)
+[![release](https://img.shields.io/badge/release-v0.1.0-5596f6?style=flat-square)](https://github.com/liNoyn/Harness/releases)
+[![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-62b47a?style=flat-square)](#安装玩家)
+[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-4f9db8?style=flat-square)](#安装玩家)
+[![license](https://img.shields.io/badge/license-MIT-3b82f6?style=flat-square)](LICENSE)
 
 [快速开始](#安装玩家) · [Mod SDK](#在你的-mod-中使用) · [Releases](https://github.com/liNoyn/Harness/releases) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/liNoyn/Harness/issues) · [English](README.md) · [日本語](README.ja.md)
 
