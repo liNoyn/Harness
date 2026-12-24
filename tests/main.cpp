@@ -44,11 +44,16 @@ struct PeerCMathService {
     int32_t (*add)(int32_t a, int32_t b);
 };
 
+template <class Fn>
+Fn getProc(HMODULE dll, char const* name) {
+    return reinterpret_cast<Fn>(reinterpret_cast<void*>(GetProcAddress(dll, name)));
+}
+
 /* 1. Bidirectional C11 <-> C++20 interop, multi-provider fallback, string settings */
 void testBidirectionalWithPureC(HarnessApi const* api, HMODULE peerDll) {
-    auto startPeerC = reinterpret_cast<IntFn>(GetProcAddress(peerDll, "PeerC_Start"));
-    auto stopPeerC  = reinterpret_cast<VoidFn>(GetProcAddress(peerDll, "PeerC_Stop"));
-    auto countPeerC = reinterpret_cast<Int32Fn>(GetProcAddress(peerDll, "PeerC_EventCount"));
+    auto startPeerC = getProc<IntFn>(peerDll, "PeerC_Start");
+    auto stopPeerC  = getProc<VoidFn>(peerDll, "PeerC_Stop");
+    auto countPeerC = getProc<Int32Fn>(peerDll, "PeerC_EventCount");
     CHECK(startPeerC && stopPeerC && countPeerC);
     CHECK(startPeerC() == 0);
 
@@ -1099,7 +1104,7 @@ void testTrackerAndWatcherDedupAndReload(HarnessApi const* api) {
 
 /* 14. Pure C11 starter template + HARNESS_NO_FIND portable C11 verification */
 void testPureCStarterAndPortableC11(HMODULE peerDll) {
-    auto runCheck = reinterpret_cast<IntFn>(GetProcAddress(peerDll, "PeerC_RunStarterAndPortableCheck"));
+    auto runCheck = getProc<IntFn>(peerDll, "PeerC_RunStarterAndPortableCheck");
     CHECK(runCheck != nullptr);
     if (runCheck) {
         CHECK(runCheck() == 0);
@@ -1111,9 +1116,9 @@ void testPureCStarterAndPortableC11(HMODULE peerDll) {
 
 /* 15. Offers: providers and consumers that do not know each other */
 void testOffers(HarnessApi const* api, PumpFn pump, HMODULE peerDll) {
-    auto peerStart = reinterpret_cast<int (*)(HarnessApi const*)>(GetProcAddress(peerDll, "PeerC_OfferStart"));
-    auto peerStop  = reinterpret_cast<void (*)(HarnessApi const*)>(GetProcAddress(peerDll, "PeerC_OfferStop"));
-    auto peerCount = reinterpret_cast<int (*)(HarnessApi const*)>(GetProcAddress(peerDll, "PeerC_OfferCountItems"));
+    auto peerStart = getProc<int (*)(HarnessApi const*)>(peerDll, "PeerC_OfferStart");
+    auto peerStop  = getProc<void (*)(HarnessApi const*)>(peerDll, "PeerC_OfferStop");
+    auto peerCount = getProc<int (*)(HarnessApi const*)>(peerDll, "PeerC_OfferCountItems");
     CHECK(peerStart && peerStop && peerCount);
     constexpr auto kContract = HARNESS_CONTRACT_BLOCK_TEXTURES;
     std::string const stone = "textures/blocks/stone.png", dirt = "textures/blocks/dirt.png";
@@ -1466,11 +1471,11 @@ int main() {
     CHECK(peerDll != nullptr);
     if (!harnessDll || !peerDll) return 1;
 
-    auto setMain        = reinterpret_cast<VoidFn>(GetProcAddress(harnessDll, "HarnessTest_SetMainThread"));
-    auto pump           = reinterpret_cast<PumpFn>(GetProcAddress(harnessDll, "HarnessTest_PumpMainThread"));
-    auto reset          = reinterpret_cast<VoidFn>(GetProcAddress(harnessDll, "HarnessTest_Reset"));
-    auto notifyShutdown = reinterpret_cast<VoidFn>(GetProcAddress(harnessDll, "HarnessTest_NotifyShuttingDown"));
-    auto logCount       = reinterpret_cast<PumpFn>(GetProcAddress(harnessDll, "HarnessTest_LogCount"));
+    auto setMain        = getProc<VoidFn>(harnessDll, "HarnessTest_SetMainThread");
+    auto pump           = getProc<PumpFn>(harnessDll, "HarnessTest_PumpMainThread");
+    auto reset          = getProc<VoidFn>(harnessDll, "HarnessTest_Reset");
+    auto notifyShutdown = getProc<VoidFn>(harnessDll, "HarnessTest_NotifyShuttingDown");
+    auto logCount       = getProc<PumpFn>(harnessDll, "HarnessTest_LogCount");
     CHECK(setMain && pump && reset && notifyShutdown && logCount);
     setMain();
 
