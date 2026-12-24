@@ -1,104 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="Harness 架构流程图">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" role="img" aria-label="Harness 架构流程图">
   <defs>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L9 5 L0 9 z" fill="#22d3ee"/>
-    </marker>
-    <marker id="arr-l" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M10 1 L1 5 L10 9 z" fill="#22d3ee"/>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L7 4 L0 7 z" fill="#c8cdd4"/>
     </marker>
   </defs>
   <style>
-    .bg { fill: #0d1117; stroke: #30363d; stroke-width: 1.5; }
-    .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
-    .hub { fill: #161b22; stroke: #22d3ee; stroke-width: 2; }
-    .card { fill: #1f242c; stroke: #3b434d; stroke-width: 1; }
-    .pill { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
-    .title { fill: #e6edf3; font: 600 14px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-    .hub-title { fill: #22d3ee; font: 700 16px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-    .sub { fill: #8b949e; font: 500 11.5px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-    .item { fill: #e6edf3; font: 600 12.5px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-    .mono { fill: #79c0ff; font: 600 11.5px ui-monospace, 'Cascadia Code', Consolas, monospace; }
-    .line { stroke: #22d3ee; stroke-width: 2; fill: none; }
-    .step-bg { fill: #161b22; stroke: #30363d; stroke-width: 1; }
-    .step-num { fill: #22d3ee; font: 700 12px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
-    .step-txt { fill: #c9d1d9; font: 500 11.5px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
+    .canvas { fill: #141619; }
+    .group { fill: #16181c; stroke: #383c42; stroke-width: 1; }
+    .group-hdr { fill: #1c1f24; stroke: #383c42; stroke-width: 1; }
+    .group-title { fill: #9ba1a9; font: 500 12.5px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
+    .node { fill: #23262b; stroke: #3e4249; stroke-width: 1; }
+    .node-text { fill: #e6e9ed; font: 600 13px 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif; }
+    .edge { stroke: #6e737b; stroke-width: 1.15; fill: none; }
   </style>
 
-  <!-- Background -->
-  <rect x="1" y="1" width="958" height="398" rx="14" class="bg"/>
+  <!-- Canvas -->
+  <rect width="1120" height="350" class="canvas"/>
 
-  <!-- Left Panel -->
-  <rect x="24" y="24" width="236" height="276" rx="10" class="panel"/>
-  <text x="142" y="50" text-anchor="middle" class="title">数据与资源提供方</text>
-  <text x="142" y="68" text-anchor="middle" class="sub">发布数据、服务与快捷键</text>
+  <!-- Left Group -->
+  <rect x="40" y="64" width="232" height="218" class="group"/>
+  <rect x="40" y="64" width="232" height="28" class="group-hdr"/>
+  <text x="52" y="83" class="group-title">渲染、远景与投影类</text>
 
-  <rect x="42" y="84" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="109" text-anchor="middle" class="item">Kiln（资源包与纹理）</text>
+  <rect x="86" y="108" width="144" height="36" class="node"/>
+  <text x="158" y="131" text-anchor="middle" class="node-text">3LR (超远景 LOD)</text>
 
-  <rect x="42" y="136" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="161" text-anchor="middle" class="item">Arke（着色器状态）</text>
+  <rect x="54" y="166" width="204" height="36" class="node"/>
+  <text x="156" y="189" text-anchor="middle" class="node-text">LHolo (全息投影蓝图)</text>
 
-  <rect x="42" y="188" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="213" text-anchor="middle" class="item">LHolo（快捷键与 HUD）</text>
+  <rect x="86" y="224" width="144" height="36" class="node"/>
+  <text x="158" y="247" text-anchor="middle" class="node-text">Arke (着色器)</text>
 
-  <rect x="42" y="240" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="265" text-anchor="middle" class="item">你的 Mod</text>
+  <!-- Center Group -->
+  <rect x="348" y="34" width="356" height="284" class="group"/>
+  <rect x="348" y="34" width="356" height="28" class="group-hdr"/>
+  <text x="360" y="53" class="group-title">Harness.dll (共享 C API 基础层)</text>
 
-  <!-- Center Panel -->
-  <rect x="332" y="24" width="296" height="276" rx="12" class="hub"/>
-  <text x="480" y="52" text-anchor="middle" class="hub-title">Harness.dll（C11 ABI 核心）</text>
-  <text x="480" y="71" text-anchor="middle" class="mono">Harness_Find(1) · 无需静态链接</text>
+  <rect x="386" y="78" width="280" height="36" class="node"/>
+  <text x="526" y="101" text-anchor="middle" class="node-text">Offers + 共享资源 (纹理・状态・数据)</text>
 
-  <rect x="352" y="88" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="110" text-anchor="middle" class="item">Offers — 基于契约自动发现</text>
+  <rect x="412" y="140" width="228" height="36" class="node"/>
+  <text x="526" y="163" text-anchor="middle" class="node-text">共享中心 (HUD / 按键 / 设置)</text>
 
-  <rect x="352" y="130" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="152" text-anchor="middle" class="item">事件总线 — 订阅、主线程派发、钩子</text>
+  <rect x="434" y="202" width="184" height="36" class="node"/>
+  <text x="526" y="225" text-anchor="middle" class="node-text">服务 (函数调用)</text>
 
-  <rect x="352" y="172" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="194" text-anchor="middle" class="item">共享资源 — 引用计数与按需生成</text>
+  <rect x="424" y="264" width="204" height="36" class="node"/>
+  <text x="526" y="287" text-anchor="middle" class="node-text">事件总线 (通知・钩子)</text>
 
-  <rect x="352" y="214" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="236" text-anchor="middle" class="item">类型化服务 — 卸载安全的函数表</text>
+  <!-- Right Group -->
+  <rect x="774" y="26" width="306" height="296" class="group"/>
+  <rect x="774" y="26" width="306" height="28" class="group-hdr"/>
+  <text x="786" y="45" class="group-title">HUD、操作、地图与资源包类</text>
 
-  <rect x="352" y="256" width="256" height="32" rx="6" class="pill"/>
-  <text x="480" y="277" text-anchor="middle" class="item">HUD · 按键（冲突检测）· 设置</text>
+  <rect x="838" y="70" width="178" height="36" class="node"/>
+  <text x="927" y="93" text-anchor="middle" class="node-text">World Atlas (小地图)</text>
 
-  <!-- Right Panel -->
-  <rect x="700" y="24" width="236" height="276" rx="10" class="panel"/>
-  <text x="818" y="50" text-anchor="middle" class="title">数据与资源使用方</text>
-  <text x="818" y="68" text-anchor="middle" class="sub">读取、订阅与按键重绑</text>
+  <rect x="850" y="132" width="154" height="36" class="node"/>
+  <text x="927" y="155" text-anchor="middle" class="node-text">Kiln (Java 资源包)</text>
 
-  <rect x="718" y="84" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="109" text-anchor="middle" class="item">LLLayerRidge（远景 LOD）</text>
+  <rect x="844" y="194" width="166" height="36" class="node"/>
+  <text x="927" y="217" text-anchor="middle" class="node-text">MiniHUD (信息显示)</text>
 
-  <rect x="718" y="136" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="161" text-anchor="middle" class="item">MiniHUD / 信息显示</text>
+  <rect x="822" y="256" width="210" height="36" class="node"/>
+  <text x="927" y="279" text-anchor="middle" class="node-text">Item Scroller (物品栏操作)</text>
 
-  <rect x="718" y="188" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="213" text-anchor="middle" class="item">World Atlas（小地图）</text>
+  <!-- Left -> Center Edges -->
+  <!-- 3LR -->
+  <path d="M230 126 H308 V88 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M308 126 V150 H410" class="edge" marker-end="url(#arrow)"/>
+  <!-- LHolo -->
+  <path d="M258 184 H316 V96 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M316 158 H410" class="edge" marker-end="url(#arrow)"/>
+  <path d="M316 184 V220 H432" class="edge" marker-end="url(#arrow)"/>
+  <!-- Arke -->
+  <path d="M230 242 H324 V104 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M324 166 H410" class="edge" marker-end="url(#arrow)"/>
+  <path d="M324 242 V282 H422" class="edge" marker-end="url(#arrow)"/>
 
-  <rect x="718" y="240" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="265" text-anchor="middle" class="item">Item Scroller 等其他 Mod</text>
-
-  <!-- Bidirectional Arrows -->
-  <line x1="264" y1="162" x2="328" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
-  <line x1="632" y1="162" x2="696" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
-
-  <!-- Bottom Lifecycle Strip -->
-  <rect x="24" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="42" y="343" class="step-num">1. 运行时查找</text>
-  <text x="42" y="362" class="step-txt">通过 Harness_Find(1) 连接，可选依赖</text>
-
-  <line x1="316" y1="348" x2="332" y2="348" class="line" marker-end="url(#arr-r)"/>
-
-  <rect x="335" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="353" y="343" class="step-num">2. 基于契约双向协作</text>
-  <text x="353" y="362" class="step-txt">不耦合对方 Mod 名称或 DLL</text>
-
-  <line x1="627" y1="348" x2="643" y2="348" class="line" marker-end="url(#arr-r)"/>
-
-  <rect x="646" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="664" y="343" class="step-num">3. 安全卸载</text>
-  <text x="664" y="362" class="step-txt">close() 等待租约释放并自动清理注册</text>
+  <!-- Center -> Right Edges -->
+  <!-- Offers + Resources -> World Atlas, Kiln -->
+  <path d="M666 96 H750 V82 H836" class="edge" marker-end="url(#arrow)"/>
+  <path d="M750 96 V142 H848" class="edge" marker-end="url(#arrow)"/>
+  <!-- Shared Hub -> World Atlas, Kiln, MiniHUD, Item Scroller -->
+  <path d="M640 158 H740 V92 H836" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 150 H848" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 158 V206 H842" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 206 V264 H820" class="edge" marker-end="url(#arrow)"/>
+  <!-- Services -> Item Scroller -->
+  <path d="M618 220 H724 V272 H820" class="edge" marker-end="url(#arrow)"/>
+  <!-- Event Bus -> Kiln, MiniHUD, Item Scroller -->
+  <path d="M628 282 H748 V158 H848" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 218 H842" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 280 H820" class="edge" marker-end="url(#arrow)"/>
 </svg>

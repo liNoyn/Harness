@@ -1,104 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="Harness アーキテクチャ フローチャート">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" role="img" aria-label="Harness アーキテクチャ フローチャート">
   <defs>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M0 1 L9 5 L0 9 z" fill="#22d3ee"/>
-    </marker>
-    <marker id="arr-l" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M10 1 L1 5 L10 9 z" fill="#22d3ee"/>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 1 L7 4 L0 7 z" fill="#c8cdd4"/>
     </marker>
   </defs>
   <style>
-    .bg { fill: #0d1117; stroke: #30363d; stroke-width: 1.5; }
-    .panel { fill: #161b22; stroke: #30363d; stroke-width: 1.2; }
-    .hub { fill: #161b22; stroke: #22d3ee; stroke-width: 2; }
-    .card { fill: #1f242c; stroke: #3b434d; stroke-width: 1; }
-    .pill { fill: #0d1117; stroke: #30363d; stroke-width: 1; }
-    .title { fill: #e6edf3; font: 600 14px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
-    .hub-title { fill: #22d3ee; font: 700 16px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
-    .sub { fill: #8b949e; font: 500 11.5px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
-    .item { fill: #e6edf3; font: 600 12.5px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
-    .mono { fill: #79c0ff; font: 600 11.5px ui-monospace, 'Cascadia Code', Consolas, monospace; }
-    .line { stroke: #22d3ee; stroke-width: 2; fill: none; }
-    .step-bg { fill: #161b22; stroke: #30363d; stroke-width: 1; }
-    .step-num { fill: #22d3ee; font: 700 12px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
-    .step-txt { fill: #c9d1d9; font: 500 11.5px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
+    .canvas { fill: #141619; }
+    .group { fill: #16181c; stroke: #383c42; stroke-width: 1; }
+    .group-hdr { fill: #1c1f24; stroke: #383c42; stroke-width: 1; }
+    .group-title { fill: #9ba1a9; font: 500 12.5px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
+    .node { fill: #23262b; stroke: #3e4249; stroke-width: 1; }
+    .node-text { fill: #e6e9ed; font: 600 13px 'Yu Gothic UI', 'Meiryo', system-ui, sans-serif; }
+    .edge { stroke: #6e737b; stroke-width: 1.15; fill: none; }
   </style>
 
-  <!-- Background -->
-  <rect x="1" y="1" width="958" height="398" rx="14" class="bg"/>
+  <!-- Canvas -->
+  <rect width="1120" height="350" class="canvas"/>
 
-  <!-- Left Panel -->
-  <rect x="24" y="24" width="236" height="276" rx="10" class="panel"/>
-  <text x="142" y="50" text-anchor="middle" class="title">情報・素材を出す側</text>
-  <text x="142" y="68" text-anchor="middle" class="sub">データ・サービス・キーを公開</text>
+  <!-- Left Group -->
+  <rect x="40" y="64" width="232" height="218" class="group"/>
+  <rect x="40" y="64" width="232" height="28" class="group-hdr"/>
+  <text x="52" y="83" class="group-title">描画・遠景・設計図系</text>
 
-  <rect x="42" y="84" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="109" text-anchor="middle" class="item">Kiln（パック・テクスチャ）</text>
+  <rect x="86" y="108" width="144" height="36" class="node"/>
+  <text x="158" y="131" text-anchor="middle" class="node-text">3LR (超遠景LOD)</text>
 
-  <rect x="42" y="136" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="161" text-anchor="middle" class="item">Arke（シェーダー状態）</text>
+  <rect x="54" y="166" width="204" height="36" class="node"/>
+  <text x="156" y="189" text-anchor="middle" class="node-text">LHolo (ホログラム設計図)</text>
 
-  <rect x="42" y="188" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="213" text-anchor="middle" class="item">LHolo（ホットキー・HUD）</text>
+  <rect x="86" y="224" width="144" height="36" class="node"/>
+  <text x="158" y="247" text-anchor="middle" class="node-text">Arke (シェーダー)</text>
 
-  <rect x="42" y="240" width="200" height="40" rx="7" class="card"/>
-  <text x="142" y="265" text-anchor="middle" class="item">その他の MOD</text>
+  <!-- Center Group -->
+  <rect x="348" y="34" width="356" height="284" class="group"/>
+  <rect x="348" y="34" width="356" height="28" class="group-hdr"/>
+  <text x="360" y="53" class="group-title">Harness.dll (共通 C API 基盤)</text>
 
-  <!-- Center Panel -->
-  <rect x="332" y="24" width="296" height="276" rx="12" class="hub"/>
-  <text x="480" y="52" text-anchor="middle" class="hub-title">Harness.dll（C11 ABI 基盤）</text>
-  <text x="480" y="71" text-anchor="middle" class="mono">Harness_Find(1) · 静的リンク不要</text>
+  <rect x="386" y="78" width="280" height="36" class="node"/>
+  <text x="526" y="101" text-anchor="middle" class="node-text">オファー + リソース (画像・状態・辞書)</text>
 
-  <rect x="352" y="88" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="110" text-anchor="middle" class="item">オファー — 規格ベースの自動発見</text>
+  <rect x="412" y="140" width="228" height="36" class="node"/>
+  <text x="526" y="163" text-anchor="middle" class="node-text">共通ハブ (HUD行 / キー / 設定)</text>
 
-  <rect x="352" y="130" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="152" text-anchor="middle" class="item">イベント — 購読・メインスレッド・フック</text>
+  <rect x="434" y="202" width="184" height="36" class="node"/>
+  <text x="526" y="225" text-anchor="middle" class="node-text">サービス (関数呼び出し)</text>
 
-  <rect x="352" y="172" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="194" text-anchor="middle" class="item">リソース — 参照カウント・要求時生成</text>
+  <rect x="424" y="264" width="204" height="36" class="node"/>
+  <text x="526" y="287" text-anchor="middle" class="node-text">イベントバス (通知・フック)</text>
 
-  <rect x="352" y="214" width="256" height="34" rx="6" class="pill"/>
-  <text x="480" y="236" text-anchor="middle" class="item">サービス — アンロード安全な関数表</text>
+  <!-- Right Group -->
+  <rect x="774" y="26" width="306" height="296" class="group"/>
+  <rect x="774" y="26" width="306" height="28" class="group-hdr"/>
+  <text x="786" y="45" class="group-title">HUD・操作・マップ・パック系</text>
 
-  <rect x="352" y="256" width="256" height="32" rx="6" class="pill"/>
-  <text x="480" y="277" text-anchor="middle" class="item">HUD・キー（競合検出）・設定</text>
+  <rect x="838" y="70" width="178" height="36" class="node"/>
+  <text x="927" y="93" text-anchor="middle" class="node-text">World Atlas (ミニマップ)</text>
 
-  <!-- Right Panel -->
-  <rect x="700" y="24" width="236" height="276" rx="10" class="panel"/>
-  <text x="818" y="50" text-anchor="middle" class="title">情報・素材を使う側</text>
-  <text x="818" y="68" text-anchor="middle" class="sub">取得・購読・キー再設定</text>
+  <rect x="850" y="132" width="154" height="36" class="node"/>
+  <text x="927" y="155" text-anchor="middle" class="node-text">Kiln (Javaパック)</text>
 
-  <rect x="718" y="84" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="109" text-anchor="middle" class="item">LLLayerRidge（超遠景 LOD）</text>
+  <rect x="844" y="194" width="166" height="36" class="node"/>
+  <text x="927" y="217" text-anchor="middle" class="node-text">MiniHUD (情報表示)</text>
 
-  <rect x="718" y="136" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="161" text-anchor="middle" class="item">MiniHUD / 情報表示</text>
+  <rect x="822" y="256" width="210" height="36" class="node"/>
+  <text x="927" y="279" text-anchor="middle" class="node-text">Item Scroller (インベントリ操作)</text>
 
-  <rect x="718" y="188" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="213" text-anchor="middle" class="item">World Atlas（ミニマップ）</text>
+  <!-- Left -> Center Edges -->
+  <!-- 3LR -->
+  <path d="M230 126 H308 V88 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M308 126 V150 H410" class="edge" marker-end="url(#arrow)"/>
+  <!-- LHolo -->
+  <path d="M258 184 H316 V96 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M316 158 H410" class="edge" marker-end="url(#arrow)"/>
+  <path d="M316 184 V220 H432" class="edge" marker-end="url(#arrow)"/>
+  <!-- Arke -->
+  <path d="M230 242 H324 V104 H384" class="edge" marker-end="url(#arrow)"/>
+  <path d="M324 166 H410" class="edge" marker-end="url(#arrow)"/>
+  <path d="M324 242 V282 H422" class="edge" marker-end="url(#arrow)"/>
 
-  <rect x="718" y="240" width="200" height="40" rx="7" class="card"/>
-  <text x="818" y="265" text-anchor="middle" class="item">Item Scroller 等</text>
-
-  <!-- Bidirectional Arrows -->
-  <line x1="264" y1="162" x2="328" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
-  <line x1="632" y1="162" x2="696" y2="162" class="line" marker-start="url(#arr-l)" marker-end="url(#arr-r)"/>
-
-  <!-- Bottom Lifecycle Strip -->
-  <rect x="24" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="42" y="343" class="step-num">1. 実行時ルックアップ</text>
-  <text x="42" y="362" class="step-txt">Harness_Find(1) で接続（未導入でも動作）</text>
-
-  <line x1="316" y1="348" x2="332" y2="348" class="line" marker-end="url(#arr-r)"/>
-
-  <rect x="335" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="353" y="343" class="step-num">2. 規格で双方向連携</text>
-  <text x="353" y="362" class="step-txt">相手 MOD の DLL や名前に依存しない</text>
-
-  <line x1="627" y1="348" x2="643" y2="348" class="line" marker-end="url(#arr-r)"/>
-
-  <rect x="646" y="320" width="290" height="56" rx="8" class="step-bg"/>
-  <text x="664" y="343" class="step-num">3. 安全なアンロード</text>
-  <text x="664" y="362" class="step-txt">close() で借用完了を待ち登録を一括解除</text>
+  <!-- Center -> Right Edges -->
+  <!-- Offers + Resources -> World Atlas, Kiln -->
+  <path d="M666 96 H750 V82 H836" class="edge" marker-end="url(#arrow)"/>
+  <path d="M750 96 V142 H848" class="edge" marker-end="url(#arrow)"/>
+  <!-- Shared Hub -> World Atlas, Kiln, MiniHUD, Item Scroller -->
+  <path d="M640 158 H740 V92 H836" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 150 H848" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 158 V206 H842" class="edge" marker-end="url(#arrow)"/>
+  <path d="M740 206 V264 H820" class="edge" marker-end="url(#arrow)"/>
+  <!-- Services -> Item Scroller -->
+  <path d="M618 220 H724 V272 H820" class="edge" marker-end="url(#arrow)"/>
+  <!-- Event Bus -> Kiln, MiniHUD, Item Scroller -->
+  <path d="M628 282 H748 V158 H848" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 218 H842" class="edge" marker-end="url(#arrow)"/>
+  <path d="M748 280 H820" class="edge" marker-end="url(#arrow)"/>
 </svg>
