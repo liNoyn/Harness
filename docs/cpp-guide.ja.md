@@ -65,11 +65,11 @@ if (auto assets = mAssets.borrow()) {
 ## 4. リソースの自動追従（`ResourceWatcher`）
 
 ```cpp
-harness::ResourceWatcher mShaderState;
+harness::ResourceWatcher mState;
 
-mShaderState.start(
+mState.start(
     mHarness,
-    "arke:shader.state",
+    "peer_a:state",
     [](harness::Resource&& res) {
         auto text = res.asStringView();
         // 最新状態へ反映

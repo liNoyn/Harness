@@ -3,12 +3,10 @@
 [English](contracts.md) · [日本語](contracts.ja.md) · [简体中文](contracts.zh-CN.md)
 
 ```
-MOD A ─┐                       ┌─ LLLayerRidge
-MOD B ─┼─「ブロック画像 v1」─┼─ World Atlas
-MOD C ─┘      (Harness)       └─ Arke
+MOD A ─┐                       ┌─ MOD D
+MOD B ─┼─「ブロック画像 v1」─┼─ MOD E
+MOD C ─┘      (Harness)       └─ MOD F
 ```
-
-（MOD 名は例です。）
 
 出す側は「この**規格**のデータがあります」という**オファー**（案内）を置き、使う側は規格でオファーを探します。お互いの MOD 名は要りません。Harness や相手の MOD に変更を頼む必要もありません。1 つの MOD が両方の側になっても構いません。
 

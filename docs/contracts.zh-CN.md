@@ -3,12 +3,10 @@
 [English](contracts.md) · [日本語](contracts.ja.md) · [简体中文](contracts.zh-CN.md)
 
 ```
-MOD A ─┐                        ┌─ LLLayerRidge
-MOD B ─┼─「方块图片 v1」────────┼─ World Atlas
-MOD C ─┘      (Harness)         └─ Arke
+MOD A ─┐                        ┌─ MOD D
+MOD B ─┼─「方块图片 v1」────────┼─ MOD E
+MOD C ─┘      (Harness)         └─ MOD F
 ```
-
-（Mod 名称仅为示例。）
 
 提供方发布一个 **Offer**，表示“我有符合这个**契约**的数据”；使用方按契约查找 Offer。双方都不需要知道对方的 Mod 名称，也不需要请 Harness 或对方做任何改动。一个 Mod 可以同时是两方。
 

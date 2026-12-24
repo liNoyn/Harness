@@ -309,8 +309,8 @@ void testDroppedMainThreadEventLogsWarning(HarnessApi const* api, PumpFn pump, P
 void testResourcesHudKeysSettings(HarnessApi const* api) {
     harness::Client mymod, hud, menu;
     CHECK(mymod.connectWith(api, "Mymod", "1.0.0"));
-    CHECK(hud.connectWith(api, "MiniHUD", "1.0.0"));
-    CHECK(menu.connectWith(api, "ModMenu", "1.0.0"));
+    CHECK(hud.connectWith(api, "HudMod", "1.0.0"));
+    CHECK(menu.connectWith(api, "MenuMod", "1.0.0"));
 
     /* ResourceWatcher load-order independence (started BEFORE resource exists) */
     std::string watchedVal;
@@ -360,19 +360,19 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
     uint64_t rev0 = hud.hudRevision();
     CHECK(mymod.setHudLine("mymod:b", "B", 20, 0xFFFFFFFFu, "Mymod") == HARNESS_OK);
     CHECK(mymod.setHudLine("mymod:a", "A", 20, 0xFFFFFFFFu, "Mymod") == HARNESS_OK);
-    CHECK(hud.setHudLine("minihud:fps", "FPS: 120", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
+    CHECK(hud.setHudLine("hudmod:fps", "FPS: 120", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
     CHECK(hud.hudRevision() == rev0 + 3);
     auto lines = hud.readHud();
-    CHECK(lines.size() == 3 && lines[0].name == "minihud:fps" && lines[1].name == "mymod:a" && lines[2].name == "mymod:b");
+    CHECK(lines.size() == 3 && lines[0].name == "hudmod:fps" && lines[1].name == "mymod:a" && lines[2].name == "mymod:b");
 
     /* Identical HUD line does not bump hudRevision or emit HUD_CHANGED */
     int hudEvents = 0;
     hud.on(HARNESS_EVENT_HUD_CHANGED, [&](HarnessEvent const&, HarnessEventCtx*) { ++hudEvents; });
     uint64_t revBeforeNoop = hud.hudRevision();
-    CHECK(hud.setHudLine("minihud:fps", "FPS: 120", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
+    CHECK(hud.setHudLine("hudmod:fps", "FPS: 120", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
     CHECK(hud.hudRevision() == revBeforeNoop);
     CHECK(hudEvents == 0);
-    CHECK(hud.setHudLine("minihud:fps", "FPS: 144", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
+    CHECK(hud.setHudLine("hudmod:fps", "FPS: 144", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
     CHECK(hud.hudRevision() == revBeforeNoop + 1);
     CHECK(hudEvents == 1);
 
@@ -395,8 +395,8 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
     /* Keys: canonical chord normalization across different notations & order */
     int  pressed = 0;
     auto k1      = mymod.addKey("mymod:reload", "Reload", "LEFT_CONTROL, C", [&]() { ++pressed; }, [](char const*) { return true; });
-    auto k2      = hud.addKey("minihud:toggle", "Toggle", "c + lctrl");
-    auto k3      = menu.addKey("modmenu:open", "Open", "C, left_control");
+    auto k2      = hud.addKey("hudmod:toggle", "Toggle", "c + lctrl");
+    auto k3      = menu.addKey("menumod:open", "Open", "C, left_control");
     CHECK(k1 != 0 && k2 != 0 && k3 != 0);
 
     auto keys = menu.readKeys();
@@ -407,7 +407,7 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
 
     CHECK(menu.pressKey("mymod:reload") == HARNESS_OK && pressed == 1);
     CHECK(menu.bindKey("mymod:reload", "F7") == HARNESS_OK);
-    CHECK(menu.bindKey("minihud:toggle", "F8") == HARNESS_E_REJECTED); /* read-only */
+    CHECK(menu.bindKey("hudmod:toggle", "F8") == HARNESS_E_REJECTED); /* read-only */
     for (auto const& k : menu.readKeys()) {
         if (k.name == "mymod:reload") CHECK(k.conflicts == 0 && k.keys == "F7");
         else CHECK(k.conflicts == 1);
@@ -420,36 +420,36 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
     int64_t     eVal = 0;
     std::string sVal = "hello";
 
-    CHECK(hud.addToggle("minihud:enabled", "Enabled", [&]() { return bVal; }, [&](bool v) { bVal = v; return true; }) != 0);
-    CHECK(hud.addInt("minihud:radius", "Radius", 1, 64, [&]() { return iVal; }, [&](int64_t v) { iVal = v; return true; }) != 0);
-    CHECK(hud.addFloat("minihud:scale", "Scale", 0.5, 4.0, 0.25, [&]() { return fVal; }, [&](double v) { fVal = v; return true; }) != 0);
-    CHECK(hud.addEnum("minihud:quality", "Quality", {"Low", "Med", "High"}, [&]() { return eVal; }, [&](int64_t v) { eVal = v; return true; }) != 0);
-    CHECK(hud.addString("minihud:prefix", "Prefix", [&]() { return sVal; }, [&](char const* v) { sVal = v; return true; }, "Fmt", "Tip", HARNESS_SETTING_HIDDEN) != 0);
-    CHECK(hud.addToggle("minihud:ro", "RO", []() { return true; }, nullptr, nullptr, nullptr, HARNESS_SETTING_READ_ONLY) != 0);
+    CHECK(hud.addToggle("hudmod:enabled", "Enabled", [&]() { return bVal; }, [&](bool v) { bVal = v; return true; }) != 0);
+    CHECK(hud.addInt("hudmod:radius", "Radius", 1, 64, [&]() { return iVal; }, [&](int64_t v) { iVal = v; return true; }) != 0);
+    CHECK(hud.addFloat("hudmod:scale", "Scale", 0.5, 4.0, 0.25, [&]() { return fVal; }, [&](double v) { fVal = v; return true; }) != 0);
+    CHECK(hud.addEnum("hudmod:quality", "Quality", {"Low", "Med", "High"}, [&]() { return eVal; }, [&](int64_t v) { eVal = v; return true; }) != 0);
+    CHECK(hud.addString("hudmod:prefix", "Prefix", [&]() { return sVal; }, [&](char const* v) { sVal = v; return true; }, "Fmt", "Tip", HARNESS_SETTING_HIDDEN) != 0);
+    CHECK(hud.addToggle("hudmod:ro", "RO", []() { return true; }, nullptr, nullptr, nullptr, HARNESS_SETTING_READ_ONLY) != 0);
 
-    CHECK(menu.setInt("minihud:radius", 100) == HARNESS_E_REJECTED);
-    CHECK(menu.setInt("minihud:radius", 32) == HARNESS_OK && menu.getInt("minihud:radius") == 32);
+    CHECK(menu.setInt("hudmod:radius", 100) == HARNESS_E_REJECTED);
+    CHECK(menu.setInt("hudmod:radius", 32) == HARNESS_OK && menu.getInt("hudmod:radius") == 32);
 
-    CHECK(menu.setFloat("minihud:scale", std::numeric_limits<double>::quiet_NaN()) == HARNESS_E_REJECTED);
-    CHECK(menu.setFloat("minihud:scale", 5.0) == HARNESS_E_REJECTED);
-    CHECK(menu.setFloat("minihud:scale", 2.5) == HARNESS_OK && std::abs(menu.getFloat("minihud:scale").value_or(0) - 2.5) < 1e-9);
+    CHECK(menu.setFloat("hudmod:scale", std::numeric_limits<double>::quiet_NaN()) == HARNESS_E_REJECTED);
+    CHECK(menu.setFloat("hudmod:scale", 5.0) == HARNESS_E_REJECTED);
+    CHECK(menu.setFloat("hudmod:scale", 2.5) == HARNESS_OK && std::abs(menu.getFloat("hudmod:scale").value_or(0) - 2.5) < 1e-9);
 
-    CHECK(menu.setEnum("minihud:quality", 3) == HARNESS_E_REJECTED);
-    CHECK(menu.setEnum("minihud:quality", -1) == HARNESS_E_REJECTED);
-    CHECK(menu.setEnum("minihud:quality", 2) == HARNESS_OK && menu.getInt("minihud:quality") == 2);
+    CHECK(menu.setEnum("hudmod:quality", 3) == HARNESS_E_REJECTED);
+    CHECK(menu.setEnum("hudmod:quality", -1) == HARNESS_E_REJECTED);
+    CHECK(menu.setEnum("hudmod:quality", 2) == HARNESS_OK && menu.getInt("hudmod:quality") == 2);
 
-    CHECK(menu.setString("minihud:prefix", ">>") == HARNESS_OK && menu.getString("minihud:prefix") == ">>");
-    CHECK(menu.setBool("minihud:ro", false) == HARNESS_E_REJECTED);
-    CHECK(menu.setBool("minihud:enabled", false) == HARNESS_OK && menu.getBool("minihud:enabled") == false);
+    CHECK(menu.setString("hudmod:prefix", ">>") == HARNESS_OK && menu.getString("hudmod:prefix") == ">>");
+    CHECK(menu.setBool("hudmod:ro", false) == HARNESS_E_REJECTED);
+    CHECK(menu.setBool("hudmod:enabled", false) == HARNESS_OK && menu.getBool("hudmod:enabled") == false);
 
-    auto settings = menu.readSettings("minihud:");
+    auto settings = menu.readSettings("hudmod:");
     CHECK(settings.size() == 6);
     CHECK(settings[3].choices.size() == 3 && settings[3].choices[2] == "High");
     CHECK((settings[4].flags & HARNESS_SETTING_HIDDEN) != 0);
 
     int saved = 0;
     CHECK(hud.setOnSave([&]() { ++saved; }) == HARNESS_OK);
-    CHECK(menu.notifySettingsSaved("minihud") == HARNESS_OK && saved == 1);
+    CHECK(menu.notifySettingsSaved("hudmod") == HARNESS_OK && saved == 1);
     CHECK(menu.notifySettingsSaved(nullptr) == HARNESS_OK && saved == 2);
 }
 

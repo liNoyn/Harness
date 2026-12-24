@@ -3,12 +3,10 @@
 [English](contracts.md) · [日本語](contracts.ja.md) · [简体中文](contracts.zh-CN.md)
 
 ```
-MOD A ─┐                          ┌─ LLLayerRidge
-MOD B ─┼─ "block pictures v1" ────┼─ World Atlas
-MOD C ─┘       (Harness)          └─ Arke
+MOD A ─┐                          ┌─ MOD D
+MOD B ─┼─ "block pictures v1" ────┼─ MOD E
+MOD C ─┘       (Harness)          └─ MOD F
 ```
-
-(Mod names are examples.)
 
 A provider posts an **offer** saying "I have data that follows this **contract**", and a consumer looks for offers by contract. Neither needs the other's mod name, and neither has to ask Harness or the other mod for a change. One mod may be on both sides.
 
