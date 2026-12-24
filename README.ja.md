@@ -1,16 +1,29 @@
-<p align="left"><a href="README.md">English</a></p>
+<div align="center">
+
+<img src="docs/assets/logo.svg" alt="Harness" width="128" height="128">
 
 # Harness
 
-**Version 0.1.0** · **作者: Noyn** · **Windows x64** · **LeviLamina クライアント 26.60** · **MIT**
+**LeviLamina クライアント MOD 同士を、疎結合につなぐ共通 C API 基盤。**
 
-LeviLamina（クライアント）の MOD 同士を双方向につなぐ、共通 C11 ABI 基盤です。
+Minecraft Bedrock（Windows x64 / LeviLamina）向けの共通 C11 ABI ハブです。互いの DLL や静的ライブラリに依存せず、イベント・リソース・サービス・HUD・キー・設定を実行時に双方向連携できます。
 
-```
-他Mod  ⇄  Harness.dll (C API 基盤)  ⇄  他Mod
-```
+[![release](https://img.shields.io/badge/release-v0.1.0-3b82f6)](https://github.com/liNoyn/Harness/releases)
+[![Minecraft Bedrock](https://img.shields.io/badge/Minecraft%20Bedrock-Windows%20x64-22c55e)](#導入プレイヤー)
+[![LeviLamina](https://img.shields.io/badge/LeviLamina-26.60-06b6d4)](#導入プレイヤー)
+[![license](https://img.shields.io/badge/license-MIT-3b82f6)](LICENSE)
 
-MOD は互いの DLL や静的インポートライブラリに依存せず、実行時ルックアップ（`Harness_Find`）だけで接続できます。`Harness.dll` が未導入の環境でもそのまま動作します。
+[導入方法](#導入プレイヤー) · [Mod SDK](#クイックスタート) · [Releases](https://github.com/liNoyn/Harness/releases) · [Changelog](CHANGELOG.md) · [不具合報告](https://github.com/liNoyn/Harness/issues) · [English](README.md) · [简体中文](README.zh-CN.md)
+
+</div>
+
+---
+
+<div align="center">
+  <img src="docs/assets/flowchart.ja.svg" alt="Harness アーキテクチャ フローチャート" width="100%">
+</div>
+
+MOD は互いの DLL や静的インポートライブラリに依存せず、実行時ルックアップ（`Harness_Find(1)`）だけで接続できます。`Harness.dll` が未導入の環境でもそのまま動作します。
 
 Harness だけを入れても、見た目は何も変わりません。Harness を使う MOD と一緒に入れます。
 
@@ -38,22 +51,32 @@ Harness だけを入れても、見た目は何も変わりません。Harness �
 
 ## クイックスタート
 
-`include/harness/` を自分の MOD にコピーします（C11 なら `harness.h` のみ、C++20 なら `harness.hpp`）。
+`include/harness/`（または `Harness-SDK-0.1.0.zip`）を自分の MOD にコピーします（C11 なら `harness.h` のみ、C++20 なら `harness.hpp`）。
 
 ```cpp
-#include "harness/harness.hpp"
+#include "harness/offers.hpp"
 
-harness::Client client;
+harness::Client      client; // これを使う変数より先に宣言する
+harness::OfferFinder finder;
 
-// enable()
-if (client.connect("MiniHUD", "0.1.0")) {
-    client.on("kiln:pack.changed", [](HarnessEvent const& ev, HarnessEventCtx*) {
-        // ...
-    }, HARNESS_PRIORITY_NORMAL, HARNESS_SUB_ON_MAIN_THREAD);
+bool enable() {
+    if (!client.connect("MyMod", "1.0.0")) return true; // Harness 未導入でもそのまま動作
+
+    client.setHudLine("mymod:status", "MyMod: ready");
+
+    // どの MOD が提供しているかを知らなくてもブロック画像を使える
+    finder.start(client, HARNESS_CONTRACT_BLOCK_TEXTURES, [this] {
+        for (auto const& [item, resource] : finder.resolve())
+            if (auto png = client.acquireResource(resource.c_str())) useTexture(item, png.asStringView());
+    }, /*onMainThread*/ true);
+    return true;
 }
 
-// disable()
-client.close();
+bool disable() {
+    finder.stop();
+    client.close();
+    return true;
+}
 ```
 
 `manifest.json` に任意依存を追加します。
