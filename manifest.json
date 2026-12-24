@@ -4,5 +4,8 @@
     "version": "${modVersion}",
     "type": "native",
     "platform": "${modPlatform}",
-    "description": "Bidirectional C11 ABI hub connecting LeviLamina client mods."
+    "author": "Noyn",
+    "description": "${modDescription}",
+    "dependencies": [${modDependencies}],
+    "optionalDependencies": [${modOptional}]
 }

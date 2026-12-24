@@ -29,9 +29,15 @@ struct AlignedBuffer {
     void                  release() noexcept;
 
 private:
+    friend struct std::default_delete<AlignedBuffer>;
     AlignedBuffer()  = default;
     ~AlignedBuffer();
 };
+
+struct ReleaseBuffer {
+    void operator()(AlignedBuffer* buffer) const noexcept { buffer->release(); }
+};
+using BufferRef = std::unique_ptr<AlignedBuffer, ReleaseBuffer>; /* owns one reference */
 
 struct CallbackSlot {
     HarnessId  id{};
@@ -172,13 +178,21 @@ private:
         int32_t     order{};
     };
 
+    /* "CONTROL" stands for either side: "plain" has no sides, the masks tell them. */
+    struct Chord {
+        std::string canonical;
+        std::string plain;
+        uint32_t    left{}, right{};
+    };
+
     struct KeyEntry {
         HarnessId                     id{};
         HarnessMod                    owner{};
         std::string                   name;
         std::string                   label;
         std::string                   keys;
-        std::string                   canonicalChord;
+        Chord                         chord;
+        uint64_t                      changes{}; /* counts updateKey() and bindKey() */
         uint32_t                      contexts{};
         void (*onPress)(void*){};
         int (*onBind)(void*, char const*){};
@@ -214,12 +228,12 @@ private:
     static bool        parseProviderPrefix(char const* prefix, std::string_view& ns);
     static bool        isValidPattern(char const* pattern, bool& isPrefix, std::string& prefixOut);
     static bool        matchesPattern(SubEntry const& sub, std::string_view eventName);
-    static std::string canonicalizeChord(std::string_view raw);
+    static Chord       parseChord(std::string_view raw);
     static bool        keysClash(KeyEntry const& a, KeyEntry const& b);
 
     ModEntry* findModLocked(HarnessMod mod);
     void      publishSystemEvent(char const* eventName, std::string_view subjectName);
-    void      dispatchInternal(
+    bool      dispatchInternal( /* false: nested too deeply, nobody was called */
              std::string_view       senderName,
              std::string_view       eventName,
              uint32_t               flags,

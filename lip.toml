@@ -1,0 +1,20 @@
+format = 4
+id = "github.com/liNoyn/Harness"
+version = "0.1.0"
+
+[info]
+name = "Harness"
+description = "Shared C API hub that lets LeviLamina client mods work together."
+tags = ["platform:levilamina", "type:mod", "client", "library", "api"]
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = "26.60.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://github.com/liNoyn/Harness/releases/download/v{{version}}/Harness-{{version}}.zip"]
+place = [{ src = "Harness/", dest = "mods/Harness/" }]

@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -20,6 +21,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <psapi.h>
 
 namespace {
 
@@ -1279,6 +1281,182 @@ void testKeyConflicts(HarnessApi const* api) {
     CHECK(!Harness_KeyNameOf(0xA3, name, 5) && Harness_KeyCodeOf("NOPE", 4) == 0);
 }
 
+/* 17. The data an event callback was given stays valid after it rewrites the event */
+void testRewriteKeepsEventData(HarnessApi const* api) {
+    harness::Client a, b;
+    CHECK(a.connectWith(api, "Rw A", "1") && b.connectWith(api, "Rw B", "1"));
+    std::string const first(4096, 'x'), second(4096, 'y');
+    b.on("rw_a:text", [&](HarnessEvent const&, HarnessEventCtx* ctx) {
+        CHECK(harness::EventContext(api, ctx).rewrite(first) == HARNESS_OK);
+    }, 10);
+    bool same = false;
+    b.on("rw_a:text", [&](HarnessEvent const& ev, HarnessEventCtx* ctx) {
+        CHECK(harness::EventContext(api, ctx).rewrite(second) == HARNESS_OK);
+        std::vector<std::string> reuse(64, second); /* would take over freed memory */
+        same = std::string_view(static_cast<char const*>(ev.data), ev.size) == first;
+    });
+    auto result = a.dispatch("rw_a:text", "z", 1);
+    CHECK(same);
+    CHECK(result.status() == HARNESS_OK && result.asStringView() == second);
+    CHECK(a.dispatch("rw_b:text").status() == HARNESS_E_OWNER);
+}
+
+/* 18. A save callback that closes another mod: that mod is not called any more */
+void testSaveCallbackClosesOther(HarnessApi const* api) {
+    struct State {
+        HarnessApi const* api;
+        HarnessMod        mods[2];
+        bool              closed[2];
+        int               calledAfterClose;
+    } state{api, {}, {}, 0};
+    struct User {
+        State* state;
+        int    self;
+    } users[2]{{&state, 0}, {&state, 1}};
+    CHECK(api->open("Save A", "1", &state.mods[0]) == HARNESS_OK);
+    CHECK(api->open("Save B", "1", &state.mods[1]) == HARNESS_OK);
+    for (int i = 0; i < 2; ++i) {
+        CHECK(api->setOnSave(state.mods[i], [](void* u) {
+            auto& me = *static_cast<User*>(u);
+            if (me.state->closed[me.self]) ++me.state->calledAfterClose;
+            int other = 1 - me.self;
+            if (!me.state->closed[other]) {
+                me.state->closed[other] = true;
+                CHECK(me.state->api->close(me.state->mods[other]) == HARNESS_OK);
+            }
+        }, &users[i]) == HARNESS_OK);
+    }
+    CHECK(api->notifySettingsSaved(nullptr) == HARNESS_OK);
+    CHECK(state.calledAfterClose == 0);
+    CHECK(api->notifySettingsSaved("nobody") == HARNESS_E_NOT_FOUND);
+    for (auto mod : state.mods) (void)api->close(mod);
+}
+
+/* 19. onBind may store the keys in its own spelling */
+void testBindKeepsOwnersSpelling(HarnessApi const* api) {
+    harness::Client c;
+    CHECK(c.connectWith(api, "Binder", "1"));
+    c.addKey("binder:a", "A", "A", nullptr, [&](char const*) {
+        return c.updateKey("binder:a", "LEFT_CONTROL,B") == HARNESS_OK;
+    });
+    c.addKey("binder:b", "B", "A", nullptr, [](char const*) { return true; });
+    CHECK(c.bindKey("binder:a", "lctrl + b") == HARNESS_OK);
+    CHECK(c.bindKey("binder:b", " F4 ") == HARNESS_OK);
+    auto keys = c.readKeys();
+    CHECK(keys.size() == 2 && keys[0].keys == "LEFT_CONTROL,B" && keys[1].keys == "F4");
+}
+
+/* 20. A get() that breaks the rules harms neither Harness nor the reader */
+void testSettingGetMisuse(HarnessApi const* api) {
+    HarnessMod m = 0;
+    CHECK(api->open("Misuse", "1", &m) == HARNESS_OK);
+    HarnessSetting s = HARNESS_ZERO_INIT(HarnessSetting);
+    s.type           = HARNESS_VAL_STRING;
+    s.name           = "misuse:text";
+    s.get            = [](void*, HarnessValue* out) { out->text = const_cast<char*>("read-only memory"); };
+    CHECK(api->addSetting(m, &s, nullptr) == HARNESS_OK);
+    char         buffer[1024] = "old";
+    HarnessValue v            = HARNESS_ZERO_INIT(HarnessValue);
+    v.text                    = buffer;
+    v.capacity                = sizeof(buffer);
+    CHECK(api->getSetting("misuse:text", &v) == HARNESS_E_REJECTED);
+    CHECK(v.text == buffer && v.capacity == sizeof(buffer) && buffer[0] == '\0');
+
+    s.type    = HARNESS_VAL_ENUM;
+    s.name    = "misuse:choice";
+    s.choices = "Low\0High\0";
+    s.get     = [](void*, HarnessValue* out) { out->i = 7; };
+    CHECK(api->addSetting(m, &s, nullptr) == HARNESS_OK);
+    HarnessValue e = HARNESS_ZERO_INIT(HarnessValue);
+    CHECK(api->getSetting("misuse:choice", &e) == HARNESS_E_REJECTED);
+    CHECK(api->close(m) == HARNESS_OK);
+}
+
+/* 21. Events that cause each other end in an error, not in a stack overflow */
+void testEventLoop(HarnessApi const* api) {
+    harness::Client c;
+    CHECK(c.connectWith(api, "Looper", "1"));
+    int           calls = 0;
+    HarnessStatus last  = HARNESS_OK;
+    c.on("looper:again", [&](HarnessEvent const&, HarnessEventCtx*) {
+        ++calls;
+        if (HarnessStatus st = c.publish("looper:again"); st != HARNESS_OK) last = st;
+    });
+    CHECK(c.publish("looper:again") == HARNESS_OK);
+    CHECK(last == HARNESS_E_FULL && calls == 16);
+    int log = 0;
+    c.on("*", [&](HarnessEvent const&, HarnessEventCtx*) { c.setHudLine("looper:log", std::to_string(++log).c_str()); });
+    CHECK(c.setHudLine("looper:log", "start") == HARNESS_OK);
+    CHECK(log == 16);
+    calls = 0;
+    CHECK(c.publish("looper:again") == HARNESS_OK && calls > 0); /* works again afterwards */
+}
+
+/* 22. Queued events that never run free their data */
+void testDroppedEventsFreeData(HarnessApi const* api, VoidFn reset) {
+    harness::Client c;
+    CHECK(c.connectWith(api, "Dropper", "1"));
+    c.on("dropper:big", [](HarnessEvent const&, HarnessEventCtx*) {}, 0, HARNESS_SUB_ON_MAIN_THREAD);
+    auto privateBytes = [] {
+        PROCESS_MEMORY_COUNTERS_EX info{};
+        K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&info), sizeof(info));
+        return info.PrivateUsage;
+    };
+    std::string const big(4u << 20, 'x');
+    auto const        before = privateBytes();
+    for (int i = 0; i < 50; ++i) CHECK(c.publish("dropper:big", big) == HARNESS_OK);
+    reset(); /* drops the queue, as disabling Harness does */
+#if !__has_feature(address_sanitizer) /* keeps freed memory on purpose */
+    CHECK(privateBytes() < before + (50u << 20));
+#else
+    (void)before;
+#endif
+}
+
+/* 23. Wrapper: broken choices, cut UTF-8, offers after stop() */
+void testWrapperDetails(HarnessApi const* api, PumpFn pump) {
+    harness::Client c;
+    CHECK(c.connectWith(api, "Details", "1"));
+    CHECK(c.addEnum("details:bad", "Bad", {"Low", "", "High"}, [] { return int64_t{0}; }) == 0);
+
+    c.addString("details:text", "Text", [] { return std::string("\xE3\x81\x82\xE3\x81\x84"); }); /* two letters of 3 bytes */
+    CHECK(c.getString("details:text", 6) == std::string("\xE3\x81\x82"));
+    CHECK(c.getString("details:text", 7) == std::string("\xE3\x81\x82\xE3\x81\x84"));
+
+    CHECK(c.setResource("details:t/a", HARNESS_TYPE_TEXT_PLAIN, "1") == HARNESS_OK);
+    CHECK(harness::publishOffer(c, "details:offer", "details.test.v1", "details:t/", {"a"}) == HARNESS_OK);
+    int  changed = 0;
+    auto finder  = std::make_unique<harness::OfferFinder>();
+    std::thread([&] { finder->start(c, "details.test.v1", [&] { ++changed; }, true); }).join();
+    finder->stop();
+    pump();
+    CHECK(changed == 0);
+
+    /* A provider is not asked for every resource that goes away. */
+    int asked = 0;
+    c.provideResources("details:", [&](char const*, HarnessReply*) { ++asked; });
+    finder->start(c, "details.test.v1", [&] { ++changed; });
+    CHECK(c.clearResource("details:t/a") == HARNESS_OK && asked == 0);
+    CHECK(c.clearResource("details:offer") == HARNESS_OK && asked == 0 && finder->offers().empty() && changed == 2);
+}
+
+/* 24. Many keys: the list is still fast enough to read while drawing a screen */
+void testManyKeys(HarnessApi const* api) {
+    harness::Client a, b;
+    CHECK(a.connectWith(api, "Many A", "1") && b.connectWith(api, "Many B", "1"));
+    for (int i = 0; i < 400; ++i) {
+        std::string n = std::to_string(i);
+        a.addKey(("many_a:" + n).c_str(), "A", ("LEFT_CONTROL,#" + n).c_str());
+        b.addKey(("many_b:" + n).c_str(), "B", ("CONTROL,#" + n).c_str());
+    }
+    auto begin = std::chrono::steady_clock::now();
+    auto keys  = a.readKeys();
+    auto took  = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
+    std::printf("800 keys read in %.2f ms\n", took);
+    CHECK(keys.size() == 800 && took < 50);
+    for (auto const& key : keys) CHECK(key.conflicts == 1);
+}
+
 } // namespace
 
 int main() {
@@ -1353,6 +1531,30 @@ int main() {
     reset();
     testKeyConflicts(api);
 
+    reset();
+    testRewriteKeepsEventData(api);
+
+    reset();
+    testSaveCallbackClosesOther(api);
+
+    reset();
+    testBindKeepsOwnersSpelling(api);
+
+    reset();
+    testDroppedEventsFreeData(api, reset);
+
+    reset();
+    testWrapperDetails(api, pump);
+
+    reset();
+    testManyKeys(api);
+
+    reset();
+    testSettingGetMisuse(api);
+
+    reset();
+    testEventLoop(api);
+
     /* Mods keep the table, so it has to survive the unloading of Harness. */
     FreeLibrary(peerDll);
     FreeLibrary(harnessDll);
@@ -1365,7 +1567,7 @@ int main() {
     }
 
     if (gFailures == 0) {
-        std::printf("ALL HARNESS TESTS PASSED (16 suites including 8-thread stress & C11 checks)\n");
+        std::printf("ALL HARNESS TESTS PASSED (24 suites including 8-thread stress & C11 checks)\n");
         return 0;
     }
     std::fprintf(stderr, "HARNESS TESTS FAILED: %d failure(s)\n", gFailures);

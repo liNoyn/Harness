@@ -174,13 +174,14 @@ private:
 class DispatchResult {
 public:
     DispatchResult() = default;
-    DispatchResult(HarnessApi const* api, HarnessDispatchResult res) noexcept : mApi(api), mRes(res) {}
+    DispatchResult(HarnessApi const* api, HarnessDispatchResult res, HarnessStatus status = HARNESS_OK) noexcept
+        : mApi(api), mRes(res), mStatus(status) {}
     ~DispatchResult() { reset(); }
 
     DispatchResult(DispatchResult const&)            = delete;
     DispatchResult& operator=(DispatchResult const&) = delete;
 
-    DispatchResult(DispatchResult&& other) noexcept : mApi(other.mApi), mRes(other.mRes) {
+    DispatchResult(DispatchResult&& other) noexcept : mApi(other.mApi), mRes(other.mRes), mStatus(other.mStatus) {
         other.mApi        = nullptr;
         other.mRes.handle = nullptr;
     }
@@ -189,12 +190,15 @@ public:
             reset();
             mApi              = other.mApi;
             mRes              = other.mRes;
+            mStatus           = other.mStatus;
             other.mApi        = nullptr;
             other.mRes.handle = nullptr;
         }
         return *this;
     }
 
+    /* HARNESS_OK, HARNESS_E_CANCELLED, or why the event was not sent at all. */
+    HarnessStatus status() const noexcept { return mStatus; }
     bool        cancelled() const noexcept { return mRes.cancelled != 0; }
     bool        modified() const noexcept { return mRes.modified != 0; }
     void const* data() const noexcept { return mRes.data; }
@@ -227,6 +231,7 @@ public:
 private:
     HarnessApi const*     mApi{};
     HarnessDispatchResult mRes{};
+    HarnessStatus         mStatus{HARNESS_E_MOD};
 };
 
 template <typename T>
@@ -571,8 +576,8 @@ public:
         req.size               = size;
 
         HarnessDispatchResult res = HARNESS_ZERO_INIT(HarnessDispatchResult);
-        mApi->dispatchEvent(mMod, &req, &res);
-        return DispatchResult(mApi, res);
+        HarnessStatus status = mApi->dispatchEvent(mMod, &req, &res);
+        return DispatchResult(mApi, res, status);
     }
 
     template <typename T>
@@ -949,6 +954,7 @@ public:
         };
         std::vector<char> packed;
         for (auto const& c : choices) {
+            if (c.empty() || c.find('\0') != c.npos) return 0; /* would end the list early */
             packed.insert(packed.end(), c.begin(), c.end());
             packed.push_back('\0');
         }
@@ -1265,6 +1271,8 @@ public:
             if (!mAvailable.exchange(true, std::memory_order_acq_rel) && mOnAvailable) {
                 mOnAvailable(ver);
             }
+            /* Another thread may have removed it before mAvailable was set. */
+            if (!available() && mAvailable.exchange(false, std::memory_order_acq_rel) && mOnRemoved) mOnRemoved();
         }
     }
 
@@ -1334,6 +1342,8 @@ public:
             HARNESS_EVENT_RESOURCE_REMOVED,
             [this](HarnessEvent const& ev, HarnessEventCtx*) {
                 if (ev.data && mName == static_cast<char const*>(ev.data)) {
+                    /* Another thread may have set it again before this news arrived. */
+                    if (mClient->resourceRevision(mName.c_str()) != 0) return;
                     mLastRevision.store(0, std::memory_order_release);
                     if (mOnRemoved) mOnRemoved();
                 }

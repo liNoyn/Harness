@@ -1,0 +1,92 @@
+<p align="left"><a href="README.ja.md">日本語</a></p>
+
+# Harness
+
+**Version 0.1.0** · **Author: Noyn** · **Windows x64** · **LeviLamina client 26.60** · **MIT**
+
+A shared C API hub that lets LeviLamina client mods work together without knowing each other.
+
+```
+ your mod ─┐                     ┌─ a map mod
+other mod ─┼─── Harness.dll ─────┼─ a HUD mod
+other mod ─┘      (C API)        └─ a level-of-detail mod
+```
+
+Harness does nothing visible by itself. Players install it because a mod asks for it. Mods look it up at run time, never link against it, and keep working when it is not installed.
+
+## What it offers
+
+| | |
+|---|---|
+| **Offers** | "I have block pictures", "I need block pictures": providers and consumers find each other by contract, not by mod name |
+| **Events** | publish and subscribe, wildcards, delivery on the game thread, hooks that cancel or rewrite |
+| **Resources** | immutable, reference-counted data with revisions; also produced on demand |
+| **Services** | versioned function tables that are safe to use while the other mod is being unloaded |
+| **HUD lines, keys, settings** | one list for all mods, with key conflicts across mods |
+
+It is a plain C11 interface (`harness.h`), with an optional header-only C++20 wrapper (`harness.hpp`).
+
+## Install (players)
+
+Extract the `Harness` folder of `Harness-0.1.0.zip` into the game's `mods/` folder.
+
+## Use it in your mod
+
+1. Copy `include/harness/` (or `Harness-SDK-0.1.0.zip`) into your project. There is no library to link.
+2. Add `"optionalDependencies": [{ "name": "Harness" }]` to your `manifest.json`, so that Harness loads first.
+3. Connect in `enable()` and close in `disable()`:
+
+```cpp
+#include "harness/offers.hpp"
+
+harness::Client      client; // before everything that uses it
+harness::OfferFinder finder;
+
+bool enable() {
+    if (!client.connect("MyMod", "1.0.0")) return true; // no Harness: carry on without it
+
+    client.setHudLine("mymod:status", "MyMod: ready");
+
+    // Use the block pictures of whichever mods provide them.
+    finder.start(client, HARNESS_CONTRACT_BLOCK_TEXTURES, [this] {
+        for (auto const& [item, resource] : finder.resolve())
+            if (auto png = client.acquireResource(resource.c_str())) useTexture(item, png.asStringView());
+    }, /*onMainThread*/ true);
+    return true;
+}
+
+bool disable() {
+    finder.stop();
+    client.close();
+    return true;
+}
+```
+
+You need no permission or change in Harness to connect your mod, or to define your own contract.
+
+## Documentation
+
+The guides are in Japanese; the headers are documented in English.
+
+- [harness.h](include/harness/harness.h): the whole C API with its rules
+- [Offers and contracts](docs/contracts.ja.md) · [C quick start](docs/quickstart-c.ja.md) · [C API reference](docs/c-api-reference.ja.md) · [C++ guide](docs/cpp-guide.ja.md) · [Architecture](docs/architecture.ja.md)
+- [examples/](examples/): two C++ mods that work together, and a pure C one
+
+## Compatibility
+
+The API version is 1. Later versions only add functions, fields and values at the end, so a mod built today keeps working with a newer Harness.
+
+## Build
+
+Needs [xmake](https://xmake.io), Visual Studio 2022 Build Tools and LLVM (`clang-cl`).
+
+```powershell
+xmake f -y -m release
+xmake build Harness      # -> bin/Harness/
+.\tools\test.ps1         # tests, without the game
+.\tools\package.ps1      # -> dist/*.zip
+```
+
+## License
+
+[MIT](LICENSE). Not affiliated with LeviLamina, Mojang or Microsoft.
