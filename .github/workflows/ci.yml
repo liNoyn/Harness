@@ -27,7 +27,7 @@ jobs:
       - run: xmake repo -u
       - run: xmake f -y -m release
       - run: |
-          foreach ($target in 'Harness', 'ExamplePeerA', 'ExamplePeerB', 'KilnHarnessBridge', 'LHoloHarnessBridge') {
+          foreach ($target in 'Harness', 'ExamplePeerA', 'ExamplePeerB') {
               xmake build -y $target
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

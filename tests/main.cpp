@@ -307,8 +307,8 @@ void testDroppedMainThreadEventLogsWarning(HarnessApi const* api, PumpFn pump, P
 
 /* 4. Resources, ResourceWatcher, monotonic revisions, HUD, canonical keys, all 5 setting types */
 void testResourcesHudKeysSettings(HarnessApi const* api) {
-    harness::Client kiln, hud, menu;
-    CHECK(kiln.connectWith(api, "Kiln", "1.0.0"));
+    harness::Client mymod, hud, menu;
+    CHECK(mymod.connectWith(api, "Mymod", "1.0.0"));
     CHECK(hud.connectWith(api, "MiniHUD", "1.0.0"));
     CHECK(menu.connectWith(api, "ModMenu", "1.0.0"));
 
@@ -318,52 +318,52 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
     harness::ResourceWatcher watcher;
     watcher.start(
         hud,
-        "kiln:lang/ja_jp",
+        "mymod:lang/ja_jp",
         [&](harness::Resource&& r) { watchedVal = std::string(r.asStringView()); },
         [&]() { ++watchRemoved; }
     );
 
-    CHECK(kiln.resourceRevision("kiln:lang/ja_jp") == 0);
-    CHECK(kiln.setResource("kiln:lang/ja_jp", HARNESS_TYPE_JSON, R"({"k":"v1"})") == HARNESS_OK);
+    CHECK(mymod.resourceRevision("mymod:lang/ja_jp") == 0);
+    CHECK(mymod.setResource("mymod:lang/ja_jp", HARNESS_TYPE_JSON, R"({"k":"v1"})") == HARNESS_OK);
     CHECK(watchedVal == R"({"k":"v1"})");
-    CHECK(hud.resourceRevision("kiln:lang/ja_jp") == 1);
+    CHECK(hud.resourceRevision("mymod:lang/ja_jp") == 1);
 
-    auto r1 = hud.acquireResource("kiln:lang/ja_jp");
+    auto r1 = hud.acquireResource("mymod:lang/ja_jp");
     CHECK(r1 && r1.revision() == 1);
-    CHECK(kiln.clearResource("kiln:lang/ja_jp") == HARNESS_OK);
+    CHECK(mymod.clearResource("mymod:lang/ja_jp") == HARNESS_OK);
     CHECK(watchRemoved == 1);
-    CHECK(hud.resourceRevision("kiln:lang/ja_jp") == 0);
+    CHECK(hud.resourceRevision("mymod:lang/ja_jp") == 0);
 
     /* Re-creating resource continues monotonic revision (rev 2, not 1!) */
-    CHECK(kiln.setResource("kiln:lang/ja_jp", HARNESS_TYPE_JSON, R"({"k":"v2"})") == HARNESS_OK);
-    auto r2 = hud.acquireResource("kiln:lang/ja_jp");
+    CHECK(mymod.setResource("mymod:lang/ja_jp", HARNESS_TYPE_JSON, R"({"k":"v2"})") == HARNESS_OK);
+    auto r2 = hud.acquireResource("mymod:lang/ja_jp");
     CHECK(r2 && r2.revision() == 2);
     CHECK(r1.asStringView() == R"({"k":"v1"})");
     CHECK(r2.asStringView() == R"({"k":"v2"})");
-    CHECK(hud.readResources("kiln:").size() == 1);
+    CHECK(hud.readResources("mymod:").size() == 1);
     watcher.stop();
 
     /* Provider double-reply rejected, exception caught */
-    kiln.provideResources("kiln:dbl/", [&](char const*, HarnessReply* reply) {
+    mymod.provideResources("mymod:dbl/", [&](char const*, HarnessReply* reply) {
         CHECK(api->replyResource(reply, "text/plain", "a", 1) == HARNESS_OK);
         CHECK(api->replyResource(reply, "text/plain", "b", 1) == HARNESS_E_EXISTS);
     });
-    auto rdbl = hud.acquireResource("kiln:dbl/x");
+    auto rdbl = hud.acquireResource("mymod:dbl/x");
     CHECK(rdbl && rdbl.asStringView() == "a");
 
-    kiln.provideResources("kiln:bad/", [](char const*, HarnessReply*) { throw std::runtime_error("provider boom"); });
+    mymod.provideResources("mymod:bad/", [](char const*, HarnessReply*) { throw std::runtime_error("provider boom"); });
     HarnessResource badRes{};
     badRes.structSize = sizeof(badRes);
-    CHECK(api->acquireResource("kiln:bad/x", &badRes) == HARNESS_E_REJECTED);
+    CHECK(api->acquireResource("mymod:bad/x", &badRes) == HARNESS_E_REJECTED);
 
     /* HUD ordering & revision */
     uint64_t rev0 = hud.hudRevision();
-    CHECK(kiln.setHudLine("kiln:b", "B", 20, 0xFFFFFFFFu, "Kiln") == HARNESS_OK);
-    CHECK(kiln.setHudLine("kiln:a", "A", 20, 0xFFFFFFFFu, "Kiln") == HARNESS_OK);
+    CHECK(mymod.setHudLine("mymod:b", "B", 20, 0xFFFFFFFFu, "Mymod") == HARNESS_OK);
+    CHECK(mymod.setHudLine("mymod:a", "A", 20, 0xFFFFFFFFu, "Mymod") == HARNESS_OK);
     CHECK(hud.setHudLine("minihud:fps", "FPS: 120", 10, 0xFF00FF00u, "Perf") == HARNESS_OK);
     CHECK(hud.hudRevision() == rev0 + 3);
     auto lines = hud.readHud();
-    CHECK(lines.size() == 3 && lines[0].name == "minihud:fps" && lines[1].name == "kiln:a" && lines[2].name == "kiln:b");
+    CHECK(lines.size() == 3 && lines[0].name == "minihud:fps" && lines[1].name == "mymod:a" && lines[2].name == "mymod:b");
 
     /* Identical HUD line does not bump hudRevision or emit HUD_CHANGED */
     int hudEvents = 0;
@@ -377,24 +377,24 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
     CHECK(hudEvents == 1);
 
     /* Unversioned replyResource returns revision 0 (does not falsely bump on re-acquire) */
-    auto rdbl2 = hud.acquireResource("kiln:dbl/x");
+    auto rdbl2 = hud.acquireResource("mymod:dbl/x");
     CHECK(rdbl && rdbl.revision() == 0 && rdbl2 && rdbl2.revision() == 0);
 
     /* Provider-versioned on-demand resource returns exact provider revision */
     uint64_t provGen = 7;
-    kiln.provideResources("kiln:ver/", [&](char const*, HarnessReply* reply) {
+    mymod.provideResources("mymod:ver/", [&](char const*, HarnessReply* reply) {
         CHECK(api->replyResourceVersioned(reply, HARNESS_TYPE_TEXT_PLAIN, "ver-data", 8, provGen) == HARNESS_OK);
     });
-    auto rv1 = hud.acquireResource("kiln:ver/a");
-    auto rv2 = hud.acquireResource("kiln:ver/a");
+    auto rv1 = hud.acquireResource("mymod:ver/a");
+    auto rv2 = hud.acquireResource("mymod:ver/a");
     CHECK(rv1 && rv1.revision() == 7 && rv2 && rv2.revision() == 7);
     provGen = 8;
-    auto rv3 = hud.acquireResource("kiln:ver/a");
+    auto rv3 = hud.acquireResource("mymod:ver/a");
     CHECK(rv3 && rv3.revision() == 8);
 
     /* Keys: canonical chord normalization across different notations & order */
     int  pressed = 0;
-    auto k1      = kiln.addKey("kiln:reload", "Reload", "LEFT_CONTROL, C", [&]() { ++pressed; }, [](char const*) { return true; });
+    auto k1      = mymod.addKey("mymod:reload", "Reload", "LEFT_CONTROL, C", [&]() { ++pressed; }, [](char const*) { return true; });
     auto k2      = hud.addKey("minihud:toggle", "Toggle", "c + lctrl");
     auto k3      = menu.addKey("modmenu:open", "Open", "C, left_control");
     CHECK(k1 != 0 && k2 != 0 && k3 != 0);
@@ -405,11 +405,11 @@ void testResourcesHudKeysSettings(HarnessApi const* api) {
         CHECK(k.conflicts == 2);
     }
 
-    CHECK(menu.pressKey("kiln:reload") == HARNESS_OK && pressed == 1);
-    CHECK(menu.bindKey("kiln:reload", "F7") == HARNESS_OK);
+    CHECK(menu.pressKey("mymod:reload") == HARNESS_OK && pressed == 1);
+    CHECK(menu.bindKey("mymod:reload", "F7") == HARNESS_OK);
     CHECK(menu.bindKey("minihud:toggle", "F8") == HARNESS_E_REJECTED); /* read-only */
     for (auto const& k : menu.readKeys()) {
-        if (k.name == "kiln:reload") CHECK(k.conflicts == 0 && k.keys == "F7");
+        if (k.name == "mymod:reload") CHECK(k.conflicts == 0 && k.keys == "F7");
         else CHECK(k.conflicts == 1);
     }
 

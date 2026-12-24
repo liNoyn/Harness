@@ -39,24 +39,24 @@ public:
 提供側 MOD が先に読まれても後に読まれても、ランタイム中に無効化されても安全に呼び出せます。
 
 ```cpp
-struct KilnAssetsV1 {
+struct AssetsV1 {
     int32_t (*packCount)(void);
 };
 
-harness::ServiceTracker<KilnAssetsV1> mKiln;
+harness::ServiceTracker<AssetsV1> mAssets;
 
 // enable()
-mKiln.start(
+mAssets.start(
     mHarness,
-    "kiln:assets",
+    "mymod:assets",
     /*minVersion=*/1,
     [](uint32_t ver) { /* 利用可能になった */ },
     []()             { /* 解除された */ }
 );
 
 // 任意のタイミングで安全に借用して呼び出す
-if (auto kiln = mKiln.borrow()) {
-    int32_t n = kiln->packCount();
+if (auto assets = mAssets.borrow()) {
+    int32_t n = assets->packCount();
 }
 ```
 

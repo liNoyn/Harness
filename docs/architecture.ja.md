@@ -7,7 +7,7 @@ Harness は **「他Mod ⇄ Harness.dll (C API 基盤) ⇄ 他Mod」** の双方
 
 ```mermaid
 flowchart LR
-    A["Mod A (例: Kiln / Arke)"] <-->|C11 ABI 実行時解決| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
+    A["Mod A (例: Arke)"] <-->|C11 ABI 実行時解決| H["Harness.dll<br/>(Core Hub + LeviLamina Host)"]
     B["Mod B (例: MiniHUD / World Atlas)"] <-->|C11 ABI 実行時解決| H
     C["Mod C (例: Item Scroller / ModMenu)"] <-->|C11 ABI 実行時解決| H
 ```

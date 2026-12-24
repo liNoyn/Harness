@@ -78,7 +78,7 @@ if (api && mod) {
 ### 関数
 
 - `subscribe(mod, &desc, &outId)`
-  - `desc.pattern`: 完全一致（`"kiln:pack.changed"`）、前方一致（`"kiln:*"`）、全受信（`"*"`）
+  - `desc.pattern`: 完全一致（`"mymod:pack.changed"`）、前方一致（`"mymod:*"`）、全受信（`"*"`）
   - `desc.priority`: 大きい値ほど先に実行（同順位は登録順）
   - `desc.flags`: `HARNESS_SUB_ON_MAIN_THREAD`（非同期クライアントスレッド配送）、`HARNESS_SUB_RECEIVE_CANCELLED`（キャンセル後も受信）
 - `publish(mod, event, data, size)` — 片方向通知（購読者ゼロ時はヒープ確保なし）。

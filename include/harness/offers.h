@@ -9,13 +9,13 @@
  * follows, so a consumer looks for the type, never for a mod. Its data is
  * text, one "key value" per line:
  *
- *     prefix kiln:tex/
+ *     prefix mymod:tex/
  *     priority 100
  *     item textures/blocks/stone.png
  *     item textures/blocks/dirt.png
  *
  * Each item is the resource "<prefix><item>", here
- * "kiln:tex/textures/blocks/stone.png". What the items mean and which type
+ * "mymod:tex/textures/blocks/stone.png". What the items mean and which type
  * they have is up to the contract.
  *
  * Provider: make the items available first, set the offer last. After any
