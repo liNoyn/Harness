@@ -1,0 +1,4 @@
+.xmake/
+build/
+bin/
+third_party/
