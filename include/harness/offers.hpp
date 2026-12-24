@@ -22,6 +22,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -91,10 +92,12 @@ public:
 
     /* onChanged runs after every change, and once from start() when there are
      * offers already. It runs on the thread that made the change, or on the
-     * game's main thread with onMainThread. The client must outlive this. */
+     * game's main thread with onMainThread; then call stop() on the main
+     * thread too. The client must outlive this. */
     void start(Client& client, std::string contract, std::function<void()> onChanged, bool onMainThread = false) {
         stop();
         mClient        = &client;
+        mStarted       = std::make_shared<int>();
         mContract      = std::move(contract);
         mOnChanged     = std::move(onChanged);
         uint32_t flags = onMainThread ? HARNESS_SUB_ON_MAIN_THREAD : 0;
@@ -109,13 +112,16 @@ public:
             if (resource.type == mContract) any |= refresh(resource.name);
         if (!any || !mOnChanged) return;
         if (!onMainThread || client.isMainThread()) mOnChanged();
-        else client.runOnMainThread(mOnChanged);
+        else client.runOnMainThread([started = std::weak_ptr(mStarted), call = mOnChanged] {
+            if (started.lock()) call(); /* not after stop() */
+        });
     }
     void stop() {
         mChanged.reset();
         mRemoved.reset();
         std::lock_guard lock(mMutex);
         mOffers.clear();
+        mStarted.reset();
         mClient = nullptr;
     }
 
@@ -146,8 +152,10 @@ private:
     bool refresh(std::string const& name) {
         std::lock_guard lock(mMutex);
         if (!mClient) return false;
-        auto resource = mClient->acquireResource(name.c_str()); /* first: it may call back into this */
-        auto known    = mOffers.find(name);
+        /* Offers are never made on demand, so do not ask the providers. */
+        Resource resource;
+        if (mClient->resourceRevision(name.c_str()) != 0) resource = mClient->acquireResource(name.c_str());
+        auto known = mOffers.find(name);
         if (resource && resource.type() == mContract) {
             if (known != mOffers.end() && known->second.revision == resource.revision()) return false;
             if (auto offer = parseOffer(name, resource.asStringView())) {
@@ -163,6 +171,7 @@ private:
     }
 
     Client*                      mClient{};
+    std::shared_ptr<int>         mStarted; /* gone after stop() */
     std::string                  mContract;
     std::function<void()>        mOnChanged;
     mutable std::recursive_mutex mMutex;

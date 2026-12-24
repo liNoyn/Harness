@@ -64,7 +64,7 @@ enum {
     HARNESS_E_EXISTS    = 4, /* already registered */
     HARNESS_E_NOT_FOUND = 5, /* target not found */
     HARNESS_E_REJECTED  = 6, /* out of range, read-only, or owner callback refused / threw */
-    HARNESS_E_FULL      = 7, /* main-thread queue is full or host disabled */
+    HARNESS_E_FULL      = 7, /* main-thread queue is full, host disabled, or events nested 16 deep */
     HARNESS_E_CANCELLED = 8, /* event was cancelled by a hook */
     HARNESS_E_INTERNAL  = 9,
     HARNESS_E_BUSY      = 10 /* removed, but the calling thread still holds a lease on the service */
@@ -304,7 +304,7 @@ typedef struct HarnessSetting {
     double      max;
     double      step;    /* FLOAT; <= 0 means continuous */
     char const* choices; /* ENUM: double-NUL terminated ("Low\0High\0") */
-    void (*get)(void* user, HarnessValue* out);        /* out->type is pre-filled */
+    void (*get)(void* user, HarnessValue* out);        /* copy strings into out->text */
     int (*set)(void* user, HarnessValue const* value); /* nonzero accepts; may be NULL */
     void* user;
 } HarnessSetting;

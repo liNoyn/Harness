@@ -1,4 +1,8 @@
+<p align="left"><a href="README.md">English</a></p>
+
 # Harness
+
+**Version 0.1.0** · **作者: Noyn** · **Windows x64** · **LeviLamina クライアント 26.60** · **MIT**
 
 LeviLamina（クライアント）の MOD 同士を双方向につなぐ、共通 C11 ABI 基盤です。
 
@@ -8,10 +12,17 @@ LeviLamina（クライアント）の MOD 同士を双方向につなぐ、共�
 
 MOD は互いの DLL や静的インポートライブラリに依存せず、実行時ルックアップ（`Harness_Find`）だけで接続できます。`Harness.dll` が未導入の環境でもそのまま動作します。
 
-## 4 つの柱
+Harness だけを入れても、見た目は何も変わりません。Harness を使う MOD と一緒に入れます。
+
+## 導入（プレイヤー）
+
+`Harness-0.1.0.zip` の中の `Harness` フォルダーを、ゲームの `mods/` フォルダーに入れます。
+
+## 主な機能
 
 | 機能 | 概要 | 主な API |
 |---|---|---|
+| オファー | 「ブロックの画像があります」「使います」を、相手の MOD 名ではなく規格で結びつける | `offers.h` / `offers.hpp` |
 | イベントバス | pub/sub、ワイルドカード（`kiln:*`, `*`）、クライアントスレッド配送、優先度付き同期フックによる **キャンセル／ペイロード改変** | `subscribe`, `publish`, `dispatchEvent`, `cancelEvent`, `rewriteEvent` |
 | 共有リソース | 16 バイト整列の不変スナップショット、多段フォールバック対応オンデマンド供給、単調増加リビジョン・参照カウント管理 | `setResource`, `provideResources`, `acquireResource`, `releaseResource`, `readResources`, `resourceRevision` |
 | 型付きサービス | バージョン付き C 関数ポインタ表の公開、**アンロード安全なスコープ借用 (`ServiceLease`)**、`service.added` / `service.removed` 同期通知 | `addService`, `getService`, `acquireService`, `releaseService`, `readServices` |
@@ -66,18 +77,15 @@ client.close();
 
 ## ビルドとテスト
 
-```powershell
-$env:PATH = "C:\Program Files\LLVM\bin;$env:PATH"
-$env:TEMP = "$env:LOCALAPPDATA\Temp\xmake_clean"
-$env:TMP  = $env:TEMP
-New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+[xmake](https://xmake.io)、Visual Studio 2022 Build Tools、LLVM（`clang-cl`）が必要です。
 
-xmake f -y -m release --target_type=client
-xmake build Harness
-xmake build ExamplePeerA
-xmake build ExamplePeerB
-xmake build HarnessTests
-.\build\test\HarnessTests.exe
+```powershell
+xmake f -y -m release
+xmake build Harness      # -> bin/Harness/
+.\tools\test.ps1         # ゲームなしでテスト
+.\tools\package.ps1      # -> dist/*.zip
 ```
 
-ビルド成果物は `bin/Harness/`（DLL・PDB・`manifest.json`・`include/harness/`）に出力されます。
+## ライセンス
+
+[MIT](LICENSE)。LeviLamina、Mojang、Microsoft とは関係ありません。

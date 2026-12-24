@@ -27,7 +27,8 @@
 #define HARNESS_PRIORITY_LOW      -100
 #define HARNESS_PRIORITY_MONITOR  -1000
 
-/* Helper to safely copy a C string into a HarnessValue STRING output buffer. */
+/* Copies a UTF-8 string into a HarnessValue STRING output buffer. A string that
+ * does not fit is cut between two characters. */
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -41,6 +42,7 @@ static inline void Harness_WriteStringValue(char* dst, uint32_t capacity, char c
     size_t len = strlen(src);
     if (len >= (size_t)capacity) {
         len = (size_t)capacity - 1u;
+        while (len > 0 && ((unsigned char)src[len] & 0xC0u) == 0x80u) --len;
     }
     if (len > 0) {
         memcpy(dst, src, len);

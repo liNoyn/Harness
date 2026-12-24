@@ -49,6 +49,7 @@ using kiln_reload_busy_fn    = int (*)(void);
 
 struct KilnRawApi {
     std::atomic<bool>      resolved{false};
+    HMODULE                module{};
     kiln_api_version_fn    apiVersion{};
     kiln_enabled_fn        enabled{};
     kiln_active_packs_fn   activePacks{};
@@ -58,8 +59,9 @@ struct KilnRawApi {
 
     bool tryResolve() {
         if (resolved.load(std::memory_order_acquire)) return true;
-        HMODULE dll = GetModuleHandleW(L"Kiln.dll");
-        if (!dll) return false;
+        /* Keeps Kiln.dll in memory: any thread may be inside one of its functions. */
+        if (!module && !GetModuleHandleExW(0, L"Kiln.dll", &module)) return false;
+        HMODULE dll = module;
         auto v  = reinterpret_cast<kiln_api_version_fn>(GetProcAddress(dll, "kiln_api_version"));
         auto en = reinterpret_cast<kiln_enabled_fn>(GetProcAddress(dll, "kiln_enabled"));
         auto ap = reinterpret_cast<kiln_active_packs_fn>(GetProcAddress(dll, "kiln_active_packs"));
@@ -75,6 +77,13 @@ struct KilnRawApi {
         reloadBusy    = rb;
         resolved.store(true, std::memory_order_release);
         return true;
+    }
+
+    /* Only when no other mod can call the service any more. */
+    void release() {
+        resolved.store(false, std::memory_order_release);
+        if (module) FreeLibrary(module);
+        module = nullptr;
     }
 };
 
@@ -172,7 +181,7 @@ public:
         if (mPollThread.joinable()) {
             mPollThread.join();
         }
-        mClient.close();
+        if (mClient.close() == HARNESS_OK) gKiln.release();
         mServiceRegistered = false;
         mHasSnapshot       = false;
         mHasPublishedPacks = false;
@@ -245,11 +254,11 @@ private:
                              " packs='" + mLastPublishedPacks + "'";
         mClient.logInfo(logMsg.c_str());
 
+        if (packsChanged || enabledDiff) mClient.runOnMainThread([this, run = ++mRun] { shareTextures(run, {}); });
         if (packsChanged) {
             /* Publish as an immutable notification so no listener can corrupt the
              * payload seen by downstream subscribers. */
             mClient.publish(KILN_HARNESS_EVENT_CHANGED, mLastPublishedPacks);
-            mClient.runOnMainThread([this, run = ++mRun] { shareTextures(run, {}); });
         }
     }
 

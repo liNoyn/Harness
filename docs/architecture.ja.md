@@ -20,7 +20,7 @@ flowchart LR
 | 規約定数 | `include/harness/conventions.h` | 共通 MIME/スキーマ型、優先度、HUD グループ定数、文字列書き込み補助 |
 | C++20 ラッパー | `include/harness/harness.hpp` | RAII（`Resource` / `ServiceLease` / `DispatchResult` / `ScopedRegistration`）、ロード順非依存の `ServiceTracker` / `ResourceWatcher` |
 | ゲーム非依存コア | `src/core/` | イベント・リソース・サービス・HUD・キー・設定のハブ本体。LeviLamina 非依存で単体テスト可能 |
-| LeviLamina ホスト | `src/host/` | `NativeMod` ライフサイクル、`Logger`、`ClientThreadExecutor` のみを最小依存で接続 |
+| LeviLamina ホスト | `src/host/` | `NativeMod` ライフサイクル、`Logger`、毎フレームのメインスレッド処理（`MinecraftGame::update` のフック。メニュー画面でも動く。失敗時は `ClientThreadExecutor`） |
 
 ## スレッド・ロック・アンロード安全モデル
 
@@ -38,6 +38,10 @@ flowchart LR
    - 借用は取得したスレッドのものとして数えます。解除を呼んだスレッド自身の借用は、待つと固まるため待機せず、解除を完了させたうえで `HARNESS_E_BUSY` を返します。
 4. **例外境界**
    - コールバック内で投げられた C++ 例外はハブ側で捕捉してログ出力し、呼び出し元や他 MOD を巻き込みません。
+5. **イベントの無限ループ**
+   - コールバックの中のイベントが 16 段を超えて重なると、それ以上は配送せず、エラーを 1 回記録します。`publish` / `dispatchEvent` は `HARNESS_E_FULL` を返します。
+6. **待ち合いに注意**
+   - `remove()` / `close()` は、別スレッドで実行中のコールバックを待ちます。そのコールバックが使うロックを持ったまま呼ぶと固まります。2 つのコールバックが互いを `remove()` する場合も同じです。
 
 ## 名前空間と所有権
 

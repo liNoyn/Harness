@@ -46,6 +46,7 @@ void drainMainThreadQueue() {
     {
         std::lock_guard lock(gQueueMutex);
         if (gQueue.empty()) return;
+        gDraining.store(true, std::memory_order_release); /* before the queue looks empty to disable() */
         size_t count = gQueue.size() < kMaxTasksPerFrame ? gQueue.size() : kMaxTasksPerFrame;
         batch.reserve(count);
         for (size_t i = 0; i < count; ++i) {
@@ -54,7 +55,6 @@ void drainMainThreadQueue() {
         }
     }
 
-    gDraining.store(true, std::memory_order_release);
     for (auto& fn : batch) {
         if (gAccepting.load(std::memory_order_acquire) && fn) {
             fn();

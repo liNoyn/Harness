@@ -56,6 +56,18 @@ bool hasV1Size(T const* s) {
 
 thread_local std::vector<CallbackSlot const*> tActiveSlots;
 
+/* Callbacks that cause their own event again would overflow the stack. */
+constexpr uint32_t    kMaxEventDepth = 16;
+thread_local uint32_t tEventDepth    = 0;
+thread_local bool     tDepthReported = false;
+
+struct EventDepth {
+    EventDepth() { ++tEventDepth; }
+    ~EventDepth() {
+        if (--tEventDepth == 0) tDepthReported = false;
+    }
+};
+
 uint32_t countCurrentThreadInFlight(CallbackSlot const* slot) {
     uint32_t count = 0;
     for (auto const* active : tActiveSlots) {
@@ -138,7 +150,7 @@ bool parseChoices(char const* choices, std::vector<char>& rawOut, uint32_t& coun
 /* ---- AlignedBuffer ------------------------------------------------------ */
 
 AlignedBuffer* AlignedBuffer::create(void const* src, uint64_t len, std::string_view mimeType, uint64_t rev) {
-    auto* buf     = new AlignedBuffer();
+    std::unique_ptr<AlignedBuffer> buf(new AlignedBuffer()); /* the copy may not fit in memory */
     buf->size     = len;
     buf->type     = std::string(mimeType);
     buf->revision = rev;
@@ -150,7 +162,7 @@ AlignedBuffer* AlignedBuffer::create(void const* src, uint64_t len, std::string_
             std::memset(buf->data, 0, static_cast<size_t>(len));
         }
     }
-    return buf;
+    return buf.release();
 }
 
 AlignedBuffer::~AlignedBuffer() {
@@ -271,57 +283,47 @@ bool Hub::matchesPattern(SubEntry const& sub, std::string_view eventName) {
     return eventName == sub.pattern;
 }
 
-std::string Hub::canonicalizeChord(std::string_view raw) {
+Hub::Chord Hub::parseChord(std::string_view raw) {
+    static constexpr std::string_view kModifiers[] = {"CONTROL", "SHIFT", "ALT", "SUPER"};
+
     std::vector<std::string> tokens;
     size_t                   start = 0;
     while (start <= raw.size()) {
-        size_t pos = raw.find_first_of(",+", start);
-        if (pos == std::string_view::npos) pos = raw.size();
+        size_t      pos = std::min(raw.find_first_of(",+", start), raw.size());
         std::string tok = normalizeKeyToken(raw.substr(start, pos - start));
         if (!tok.empty()) tokens.push_back(std::move(tok));
-        if (pos == raw.size()) break;
         start = pos + 1;
     }
-    if (tokens.empty()) return {};
-    std::sort(tokens.begin(), tokens.end());
-    tokens.erase(std::unique(tokens.begin(), tokens.end()), tokens.end());
-    std::string out;
-    for (size_t i = 0; i < tokens.size(); ++i) {
-        if (i > 0) out.push_back('+');
-        out += tokens[i];
+    auto join = [&]() {
+        std::sort(tokens.begin(), tokens.end());
+        tokens.erase(std::unique(tokens.begin(), tokens.end()), tokens.end());
+        std::string out;
+        for (auto const& token : tokens) {
+            if (!out.empty()) out.push_back('+');
+            out += token;
+        }
+        return out;
+    };
+
+    Chord chord;
+    chord.canonical = join();
+    for (auto& token : tokens) {
+        for (uint32_t i = 0; i < std::size(kModifiers); ++i) {
+            if (token == "LEFT_" + std::string(kModifiers[i])) chord.left |= 1u << i, token = kModifiers[i];
+            else if (token == "RIGHT_" + std::string(kModifiers[i])) chord.right |= 1u << i, token = kModifiers[i];
+        }
     }
-    return out;
+    chord.plain = join();
+    return chord;
 }
 
 bool Hub::keysClash(KeyEntry const& a, KeyEntry const& b) {
     constexpr uint32_t kEverywhere = HARNESS_KEY_IN_GAME | HARNESS_KEY_IN_SCREEN;
-    if (a.owner == b.owner || a.canonicalChord.empty() || b.canonicalChord.empty()) return false;
+    if (a.owner == b.owner || a.chord.plain.empty() || a.chord.plain != b.chord.plain) return false;
     if (((a.contexts ? a.contexts : kEverywhere) & (b.contexts ? b.contexts : kEverywhere)) == 0) return false;
-    if (a.canonicalChord == b.canonicalChord) return true;
-    /* "CONTROL" stands for either side: compare without the sides, then make
-     * sure that no modifier is on the left in one and on the right in the other. */
-    struct Shape {
-        std::vector<std::string> tokens;
-        uint32_t                 left{}, right{};
-    };
-    auto shape = [](std::string_view chord) {
-        static constexpr std::string_view kModifiers[] = {"CONTROL", "SHIFT", "ALT", "SUPER"};
-        Shape                             out;
-        for (size_t start = 0; start <= chord.size();) {
-            size_t           end   = std::min(chord.find('+', start), chord.size());
-            std::string_view token = chord.substr(start, end - start);
-            for (uint32_t i = 0; i < std::size(kModifiers); ++i) {
-                if (token.starts_with("LEFT_") && token.substr(5) == kModifiers[i]) out.left |= 1u << i, token = kModifiers[i];
-                else if (token.starts_with("RIGHT_") && token.substr(6) == kModifiers[i]) out.right |= 1u << i, token = kModifiers[i];
-            }
-            out.tokens.emplace_back(token);
-            start = end + 1;
-        }
-        std::sort(out.tokens.begin(), out.tokens.end());
-        return out;
-    };
-    Shape x = shape(a.canonicalChord), y = shape(b.canonicalChord);
-    return x.tokens == y.tokens && (x.left & y.right) == 0 && (x.right & y.left) == 0;
+    /* The same keys, unless one wants the left and the other the right side. */
+    return a.chord.canonical == b.chord.canonical ||
+           ((a.chord.left & b.chord.right) == 0 && (a.chord.right & b.chord.left) == 0);
 }
 
 Hub::ModEntry* Hub::findModLocked(HarnessMod mod) {
@@ -783,13 +785,25 @@ void Hub::publishSystemEvent(char const* eventName, std::string_view subjectName
     buf->release();
 }
 
-void Hub::dispatchInternal(
+bool Hub::dispatchInternal(
     std::string_view       senderName,
     std::string_view       eventName,
     uint32_t               flags,
     AlignedBuffer*         initialBuf,
     HarnessDispatchResult* outResult
 ) {
+    if (tEventDepth >= kMaxEventDepth) {
+        if (!tDepthReported) {
+            tDepthReported = true;
+            hostLog(
+                HARNESS_LOG_ERROR,
+                "[Harness] Dropped event '" + std::string(eventName) + "' from " + std::string(senderName) +
+                    ": event callbacks keep causing each other"
+            );
+        }
+        return false;
+    }
+    EventDepth depth;
     mEventsDispatched.fetch_add(1, std::memory_order_relaxed);
 
     struct Target {
@@ -826,7 +840,7 @@ void Hub::dispatchInternal(
             outResult->data      = nullptr;
             outResult->handle    = nullptr;
         }
-        return;
+        return true;
     }
 
     auto orderCmp = [](Target const& a, Target const& b) {
@@ -856,6 +870,10 @@ void Hub::dispatchInternal(
             if (!enterSlotLocked(t.slot)) continue;
         }
 
+        /* The callback may rewrite the event and still read what it was given. */
+        if (ctx.currentBuf) ctx.currentBuf->addRef();
+        BufferRef given(ctx.currentBuf);
+
         HarnessEvent ev{};
         ev.structSize = sizeof(ev);
         ev.flags      = flags;
@@ -875,8 +893,8 @@ void Hub::dispatchInternal(
     /* 2. Asynchronous main-thread subscribers receive the final state */
     for (auto const& t : asyncTargets) {
         if (ctx.cancelled && !(t.flags & HARNESS_SUB_RECEIVE_CANCELLED)) continue;
-        AlignedBuffer* asyncBuf = ctx.currentBuf;
-        if (asyncBuf) asyncBuf->addRef();
+        if (ctx.currentBuf) ctx.currentBuf->addRef();
+        std::shared_ptr<AlignedBuffer> asyncBuf(ctx.currentBuf, [](AlignedBuffer* b) { if (b) b->release(); });
         bool finalCancelled = ctx.cancelled;
 
         bool posted = hostPostMainThread(
@@ -899,11 +917,9 @@ void Hub::dispatchInternal(
                     safeInvoke("eventCallback(mainThread)", [&]() { cb(user, &ev, nullptr); });
                     leaveSlot(slot);
                 }
-                if (asyncBuf) asyncBuf->release();
             }
         );
         if (!posted) {
-            if (asyncBuf) asyncBuf->release();
             hostLog(
                 HARNESS_LOG_WARN,
                 "[Harness] Dropped main-thread event '" + eventStr + "' (main-thread queue full or host unavailable)"
@@ -928,6 +944,7 @@ void Hub::dispatchInternal(
     }
 
     if (ctx.currentBuf) ctx.currentBuf->release();
+    return true;
 }
 
 HarnessStatus Hub::publish(HarnessMod mod, char const* event, void const* data, uint32_t size) {
@@ -957,9 +974,9 @@ HarnessStatus Hub::publish(HarnessMod mod, char const* event, void const* data, 
     }
 
     AlignedBuffer* buf = size > 0 ? AlignedBuffer::create(data, size) : nullptr;
-    dispatchInternal(senderName, event, 0, buf, nullptr);
+    bool const sent = dispatchInternal(senderName, event, 0, buf, nullptr);
     if (buf) buf->release();
-    return HARNESS_OK;
+    return sent ? HARNESS_OK : HARNESS_E_FULL;
 }
 
 HarnessStatus Hub::dispatchEvent(HarnessMod mod, HarnessDispatchReq const* req, HarnessDispatchResult* result) {
@@ -992,8 +1009,9 @@ HarnessStatus Hub::dispatchEvent(HarnessMod mod, HarnessDispatchReq const* req, 
     AlignedBuffer*        buf = req->size > 0 ? AlignedBuffer::create(req->data, req->size) : nullptr;
     HarnessDispatchResult localRes{};
     localRes.structSize = sizeof(localRes);
-    dispatchInternal(senderName, req->name, req->flags, buf, result ? result : &localRes);
+    bool const sent = dispatchInternal(senderName, req->name, req->flags, buf, result ? result : &localRes);
     if (buf) buf->release();
+    if (!sent) return HARNESS_E_FULL;
 
     bool cancelled = result ? (result->cancelled != 0) : (localRes.cancelled != 0);
     if (!result && localRes.handle) {
@@ -1507,7 +1525,7 @@ HarnessStatus Hub::addKey(HarnessMod mod, HarnessKey const* key, HarnessId* out)
         e.name           = key->name;
         e.label          = key->label ? key->label : std::string(path);
         e.keys           = trimWhitespace(key->keys);
-        e.canonicalChord = canonicalizeChord(e.keys);
+        e.chord          = parseChord(e.keys);
         e.onPress        = key->onPress;
         e.onBind         = key->onBind;
         e.user           = key->user;
@@ -1536,7 +1554,8 @@ HarnessStatus Hub::updateKey(HarnessMod mod, char const* name, char const* keys)
         if (it == mKeys.end()) return HARNESS_E_NOT_FOUND;
         if (it->second.owner != mod) return HARNESS_E_OWNER;
         it->second.keys           = trimWhitespace(keys);
-        it->second.canonicalChord = canonicalizeChord(it->second.keys);
+        it->second.chord          = parseChord(it->second.keys);
+        ++it->second.changes;
     }
 
     publishSystemEvent(HARNESS_EVENT_KEY_CHANGED, name);
@@ -1548,6 +1567,7 @@ HarnessStatus Hub::bindKey(char const* name, char const* keys) {
     std::string                   trimmed = trimWhitespace(keys);
     int (*onBind)(void*, char const*)     = nullptr;
     void*                         user    = nullptr;
+    uint64_t                      changes = 0;
     std::shared_ptr<CallbackSlot> slot;
 
     {
@@ -1556,9 +1576,10 @@ HarnessStatus Hub::bindKey(char const* name, char const* keys) {
         if (it == mKeys.end()) return HARNESS_E_NOT_FOUND;
         if (!it->second.onBind) return HARNESS_E_REJECTED;
         if (!enterSlotLocked(it->second.slot)) return HARNESS_E_NOT_FOUND;
-        onBind = it->second.onBind;
-        user   = it->second.user;
-        slot   = it->second.slot;
+        onBind  = it->second.onBind;
+        user    = it->second.user;
+        changes = it->second.changes;
+        slot    = it->second.slot;
     }
 
     int  accepted = 0;
@@ -1570,10 +1591,12 @@ HarnessStatus Hub::bindKey(char const* name, char const* keys) {
     {
         std::lock_guard lock(mMutex);
         auto            it = mKeys.find(name);
-        if (it != mKeys.end() && it->second.slot == slot) {
-            it->second.keys           = trimmed;
-            it->second.canonicalChord = canonicalizeChord(trimmed);
-        }
+        if (it == mKeys.end() || it->second.slot != slot) return HARNESS_OK; /* gone meanwhile */
+        /* onBind may already have stored the keys in its own spelling. */
+        if (it->second.changes != changes) return HARNESS_OK;
+        it->second.keys  = trimmed;
+        it->second.chord = parseChord(trimmed);
+        ++it->second.changes;
     }
     publishSystemEvent(HARNESS_EVENT_KEY_CHANGED, name);
     return HARNESS_OK;
@@ -1633,9 +1656,12 @@ HarnessStatus Hub::readKeys(HarnessReadKeyFn read, void* user) {
     {
         std::lock_guard lock(mMutex);
         rows.reserve(mKeys.size());
+        std::unordered_map<std::string_view, std::vector<KeyEntry const*>> byChord;
+        for (auto const& [name, key] : mKeys) byChord[key.chord.plain].push_back(&key);
         for (auto const& [name, key] : mKeys) {
             uint32_t conflicts = 0;
-            for (auto const& [otherName, other] : mKeys) conflicts += keysClash(key, other);
+            if (!key.chord.plain.empty())
+                for (auto const* other : byChord[key.chord.plain]) conflicts += keysClash(key, *other);
             rows.push_back({key.name, key.label, key.keys, key.contexts, conflicts});
         }
     }
@@ -1746,21 +1772,29 @@ HarnessStatus Hub::setOnSave(HarnessMod mod, HarnessTaskFn fn, void* user) {
 
 HarnessStatus Hub::notifySettingsSaved(char const* modNameOrNull) {
     struct Target {
+        HarnessMod                    mod{};
         HarnessTaskFn                 fn{};
         void*                         user{};
         std::shared_ptr<CallbackSlot> slot;
     };
     std::vector<Target> targets;
+    bool                found = !modNameOrNull;
     {
         std::lock_guard lock(mMutex);
         for (auto const& [id, m] : mMods) {
             if (modNameOrNull && m->name != modNameOrNull && m->nameSpace != modNameOrNull) continue;
-            if (m->onSave && m->saveSlot && enterSlotLocked(m->saveSlot)) {
-                targets.push_back({m->onSave, m->onSaveUser, m->saveSlot});
-            }
+            found = true;
+            if (m->onSave && m->saveSlot) targets.push_back({id, m->onSave, m->onSaveUser, m->saveSlot});
         }
     }
+    if (!found) return HARNESS_E_NOT_FOUND;
+    std::sort(targets.begin(), targets.end(), [](Target const& a, Target const& b) { return a.mod < b.mod; });
     for (auto const& t : targets) {
+        {
+            /* One at a time: an earlier callback may have closed this mod. */
+            std::lock_guard lock(mMutex);
+            if (!enterSlotLocked(t.slot)) continue;
+        }
         safeInvoke("onSave", [&]() { t.fn(t.user); });
         leaveSlot(t.slot);
     }
@@ -1772,6 +1806,7 @@ HarnessStatus Hub::getSetting(char const* name, HarnessValue* value) {
     void (*getFn)(void*, HarnessValue*) = nullptr;
     void*                         user  = nullptr;
     uint32_t                      type  = 0;
+    uint32_t                      choiceCount = 0;
     std::shared_ptr<CallbackSlot> slot;
 
     {
@@ -1782,6 +1817,7 @@ HarnessStatus Hub::getSetting(char const* name, HarnessValue* value) {
         getFn = it->second.get;
         user  = it->second.user;
         type  = it->second.type;
+        choiceCount = it->second.choiceCount;
         slot  = it->second.slot;
     }
 
@@ -1790,16 +1826,29 @@ HarnessStatus Hub::getSetting(char const* name, HarnessValue* value) {
         return HARNESS_E_ARGUMENT;
     }
 
-    value->type = type;
-    if (type == HARNESS_VAL_STRING && value->text && value->capacity > 0) {
-        value->text[0] = '\0';
+    /* The owner fills in a copy, so that it cannot redirect the caller's buffer. */
+    HarnessValue filled{};
+    filled.structSize = sizeof(filled);
+    filled.type       = type;
+    if (type == HARNESS_VAL_STRING) {
+        value->text[0]  = '\0';
+        filled.text     = value->text;
+        filled.capacity = value->capacity;
     }
-    bool ok = safeInvoke("setting.get", [&]() { getFn(user, value); });
-    if (type == HARNESS_VAL_STRING && value->text && value->capacity > 0) {
-        value->text[value->capacity - 1] = '\0';
-    }
+    bool ok = safeInvoke("setting.get", [&]() { getFn(user, &filled); });
     leaveSlot(slot);
-    return ok ? HARNESS_OK : HARNESS_E_REJECTED;
+
+    value->type = type;
+    if (type == HARNESS_VAL_STRING) value->text[value->capacity - 1] = '\0';
+    if (!ok) return HARNESS_E_REJECTED;
+    if (type == HARNESS_VAL_STRING && filled.text != value->text) {
+        hostLog(HARNESS_LOG_ERROR, "[Harness] Setting '" + std::string(name) + "': get() must copy into out->text, not replace it");
+        return HARNESS_E_REJECTED;
+    }
+    if (type == HARNESS_VAL_ENUM && (filled.i < 0 || static_cast<uint64_t>(filled.i) >= choiceCount)) return HARNESS_E_REJECTED;
+    value->i = type == HARNESS_VAL_BOOL ? (filled.i != 0) : filled.i;
+    value->f = filled.f;
+    return HARNESS_OK;
 }
 
 HarnessStatus Hub::setSetting(char const* name, HarnessValue const* value) {

@@ -22,10 +22,25 @@ add_defines("NOMINMAX", "UNICODE")
 add_cxflags("/utf-8", "/W4", "-Wno-missing-field-initializers", {tools = {"clang_cl"}})
 add_includedirs("include", "src")
 
-local function levi_mod(version)
+local version = "0.1.0"
+
+-- needs / follows: names of mods that have to be there / that load first if they are there
+local function levi_mod(description, needs, follows)
+    local function names(list)
+        local out = {}
+        for _, name in ipairs(list or {}) do
+            table.insert(out, format('{ "name": "%s" }', name))
+        end
+        return table.concat(out, ", ")
+    end
     set_toolchains("clang-cl")
     add_rules("@levibuildscript/linkrule")
-    add_rules("@levibuildscript/modpacker", {modVersion = version})
+    add_rules("@levibuildscript/modpacker", {
+        modVersion = version,
+        modDescription = description,
+        modDependencies = names(needs),
+        modOptional = names(follows)
+    })
     set_kind("shared")
     set_symbols("debug")
     add_defines("_HAS_CXX23=1")
@@ -49,7 +64,7 @@ local function levi_mod(version)
 end
 
 target("Harness")
-    levi_mod("0.1.0")
+    levi_mod("Shared C API hub that lets LeviLamina client mods work together")
     add_headerfiles("include/(harness/*)")
     add_files("src/core/*.cpp", "src/host/*.cpp")
     after_build(function (target)
@@ -60,27 +75,27 @@ target("Harness")
 
 target("ExamplePeerA")
     set_default(false)
-    levi_mod("0.1.0")
+    levi_mod("Harness example: provides a service, settings and a key", {"Harness"})
     add_files("examples/PeerAMod.cpp", "src/host/MemoryOperators.cpp")
 
 target("ExamplePeerB")
     set_default(false)
-    levi_mod("0.1.0")
+    levi_mod("Harness example: uses ExamplePeerA", {"Harness"})
     add_files("examples/PeerBMod.cpp", "src/host/MemoryOperators.cpp")
 
 target("KilnHarnessBridge")
     set_default(false)
-    levi_mod("0.1.0")
+    levi_mod("Connects Kiln to Harness", {"Harness"}, {"Kiln"})
     add_files("adapters/kiln_bridge/KilnHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
 
 target("LLRHarnessBridge")
     set_default(false)
-    levi_mod("0.1.0")
+    levi_mod("Harness example: follows Kiln through Harness", {"Harness"}, {"KilnHarnessBridge", "LLLayerRidge"})
     add_files("adapters/llr_bridge/LLRHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
 
 target("LHoloHarnessBridge")
     set_default(false)
-    levi_mod("0.1.0")
+    levi_mod("Connects LHolo to Harness", {"Harness"}, {"LHolo"})
     add_files("adapters/lholo_bridge/LHoloHarnessBridge.cpp", "src/host/MemoryOperators.cpp")
 
 -- Standalone test targets (no game runtime required, warnings treated as errors)

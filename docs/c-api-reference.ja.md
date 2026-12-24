@@ -37,7 +37,7 @@ if (api && mod) {
 | `HARNESS_E_EXISTS` | 4 | 既に登録済み（MOD 名/名前空間重複、サービス/キー/設定の重複、二重応答） |
 | `HARNESS_E_NOT_FOUND` | 5 | 対象が存在しない、または要求バージョン未満 |
 | `HARNESS_E_REJECTED` | 6 | 範囲外、読み取り専用、フック不可イベント、コールバック拒否または例外 |
-| `HARNESS_E_FULL` | 7 | クライアントスレッドキュー満杯、またはホスト停止中 |
+| `HARNESS_E_FULL` | 7 | クライアントスレッドキュー満杯、ホスト停止中、またはイベントの重なりすぎ（16 段） |
 | `HARNESS_E_CANCELLED` | 8 | `dispatchEvent` がフックによりキャンセルされた |
 | `HARNESS_E_INTERNAL` | 9 | 内部エラー |
 | `HARNESS_E_BUSY` | 10 | 解除は完了したが、呼び出したスレッド自身がそのサービスをまだ借用中 |
@@ -51,7 +51,7 @@ if (api && mod) {
 - `readMods(cb, user)` — 接続中 MOD 一覧を名前順で列挙。
 - `getModInfo(nameOrNamespace, cb, user)` — 特定 MOD の情報を名前または名前空間で照会。
 - `getStats(&outStats)` — 各種登録数・イベント配送総数・HUD リビジョンを取得。
-- `runOnMainThread(mod, fn, user)` — クライアントスレッド上で後日実行（`close` 前に実行されなければ破棄）。
+- `runOnMainThread(mod, fn, user)` — クライアントスレッド上で後日実行（`close` または Harness の停止までに実行されなければ破棄）。
 - `isMainThread()` — 現在クライアントスレッドなら 1、そうでなければ 0。
 
 ## 3. イベントバス
@@ -88,7 +88,7 @@ if (api && mod) {
 
 ## 4. 共有リソース・データストア
 
-- `setResource(mod, name, type, data, size)` — 16 バイト整列の不変スナップショットを保存。リビジョンは `clearResource` を挟んでも単調増加。
+- `setResource(mod, name, type, data, size)` — 16 バイト整列の不変スナップショットを保存。リビジョンは `clearResource` を挟んでも単調増加。名前ごとの番号は残り続けるので、毎回違う名前を作らず同じ名前を使い回す。
 - `clearResource(mod, name)` — 静的リソースを削除（既存取得済みの `HarnessResource` は `releaseResource` まで有効）。
 - `provideResources(mod, prefix, fn, user, &outId)` — 静的リソース未登録時のオンデマンド供給。最長プレフィックス順でフォールバック実行。
 - `replyResource(reply, type, data, size)` — `provideResources` コールバック内で最大 1 回呼び出す（`revision = 0`＝更新番号なし。利用側は `0` を変化判定に使わないこと）。
@@ -115,10 +115,12 @@ if (api && mod) {
 - `readKeyConflicts(name, cb, user)` — そのキーと重なる、他の MOD のキーを列挙。`readKeys` の `conflicts` はその件数。同じ MOD の中の重なりは数えない。
 - `key.contexts` — キーを使う場面。`HARNESS_KEY_IN_GAME`（画面を開いていないとき）、`HARNESS_KEY_IN_SCREEN`（画面を開いているとき）。0 は両方。場面が重ならなければ、同じキーでも重複としない。
 - キーの書き方は `harness/keys.h` の名前を `,` でつなぐ（例 `LEFT_CONTROL,C`）。大小文字、順序、`+` 区切り、`LCTRL` などの別名の違いは吸収する。`CONTROL` `SHIFT` `ALT` のように左右を付けない書き方は、左右どちらとも重なる。
+- `onBind` の中で `updateKey` を呼び、自分の書き方に直して保存してもよい。その内容が残る。
 - `onBind` は `bindKey` を呼んだスレッドで動く。自分のキー設定に触れないスレッドなら 0 を返して断る。
 
 ### 設定
 - 型: `HARNESS_VAL_BOOL`, `HARNESS_VAL_INT`, `HARNESS_VAL_FLOAT`, `HARNESS_VAL_ENUM`, `HARNESS_VAL_STRING`
 - フラグ: `HARNESS_SETTING_HIDDEN`, `HARNESS_SETTING_READ_ONLY`
 - `addSetting(mod, &setting, &outId)` / `getSetting(name, &val)` / `setSetting(name, &val)` / `readSettings(prefix, cb, user)`
-- `setOnSave(mod, fn, user)` / `notifySettingsSaved(modNameOrNull)`
+- `get` は `out` に値を書く。文字列は `out->text` の先へコピーする（`Harness_WriteStringValue`）。`out->text` の付け替えや、範囲外の ENUM は `HARNESS_E_REJECTED` になる。
+- `setOnSave(mod, fn, user)` / `notifySettingsSaved(modNameOrNull)` — 接続していない MOD 名は `HARNESS_E_NOT_FOUND`。

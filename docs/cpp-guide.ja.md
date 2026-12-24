@@ -4,7 +4,7 @@ C++20 の MOD からは [harness.hpp](../include/harness/harness.hpp) を使う�
 
 ## 1. 導入手順
 
-1. `include/harness/`（`harness.h`, `harness.hpp`, `conventions.h`）を自分の MOD の `include/` にコピーします。
+1. `include/harness/`のファイルをすべて自分の MOD の `include/` にコピーします。
 2. `manifest.json` に任意依存を追加します（Harness 未導入環境でも MOD は起動します）。
 
 ```json
@@ -31,6 +31,8 @@ public:
     }
 };
 ```
+
+`ServiceTracker`・`ResourceWatcher`・`OfferFinder` は `Client` より**後に**宣言し、`disable()` では `close()` より先に `stop()` します。
 
 ## 3. ロード順を気にしないサービス連携（`ServiceTracker` + `ServiceLease`）
 
