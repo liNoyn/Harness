@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 #include "harness/harness.hpp"
+#include "harness/keys.h"
 #include "harness/offers.hpp"
 
 #include <atomic>
@@ -1223,6 +1224,61 @@ void testOffers(HarnessApi const* api, PumpFn pump, HMODULE peerDll) {
     }
 }
 
+/* 16. Keys: contexts, sides of the modifiers, who clashes with whom, names */
+void testKeyConflicts(HarnessApi const* api) {
+    harness::Client a, b;
+    CHECK(a.connectWith(api, "KeysA", "1.0") && b.connectWith(api, "KeysB", "1.0"));
+    auto yes   = [](char const*) { return true; };
+    auto clash = [&](char const* x, uint32_t cx, char const* y, uint32_t cy) {
+        auto ida = a.addKey("keysa:k", "A", x, nullptr, yes, cx), idb = b.addKey("keysb:k", "B", y, nullptr, yes, cy);
+        CHECK(ida != 0 && idb != 0);
+        auto list = a.readKeyConflicts("keysa:k"), back = b.readKeyConflicts("keysb:k");
+        CHECK(list.size() == back.size());
+        for (auto const& k : a.readKeys()) CHECK(k.conflicts == list.size());
+        if (!list.empty()) CHECK(list[0].name == "keysb:k" && list[0].label == "B" && list[0].contexts == cy);
+        a.remove(ida);
+        b.remove(idb);
+        return !list.empty();
+    };
+    constexpr uint32_t G = HARNESS_KEY_IN_GAME, S = HARNESS_KEY_IN_SCREEN;
+    CHECK(clash("C", 0, "c", 0) && clash("C", G, "C", G) && clash("C", G, "C", 0) && clash("C", G | S, "C", S));
+    CHECK(!clash("C", G, "C", S));
+    CHECK(clash("CONTROL,C", 0, "LEFT_CONTROL,C", 0) && clash("C + rctrl", 0, "CTRL,C", 0));
+    CHECK(!clash("LEFT_CONTROL,C", 0, "RIGHT_CONTROL,C", 0));
+    CHECK(clash("CONTROL,LEFT_SHIFT,Q", 0, "Q,SHIFT,RIGHT_CONTROL", 0));
+    CHECK(!clash("LEFT_CONTROL,SHIFT,Q", 0, "RIGHT_CONTROL,SHIFT,Q", 0));
+    CHECK(!clash("C", 0, "LEFT_CONTROL,C", 0) && !clash("", 0, "", 0) && !clash("LEFT", 0, "RIGHT", 0));
+
+    /* Keys of one mod do not count against each other. */
+    CHECK(a.addKey("keysa:1", "1", "X") != 0 && a.addKey("keysa:2", "2", "X") != 0);
+    CHECK(a.readKeyConflicts("keysa:1").empty());
+    CHECK(api->readKeyConflicts("keysa:none", [](void*, HarnessKey const*) {}, nullptr) == HARNESS_E_NOT_FOUND);
+
+    /* The struct as it was before contexts, and an unknown context. */
+    HarnessKey old = HARNESS_ZERO_INIT(HarnessKey);
+    old.structSize = 56;
+    old.contexts   = 0xFFFFFFFFu; /* beyond the old size: not read */
+    old.name       = "keysb:old";
+    old.keys       = "X";
+    CHECK(api->addKey(b.handle(), &old, nullptr) == HARNESS_OK);
+    CHECK(a.readKeyConflicts("keysa:1").size() == 1);
+    old.structSize = sizeof(old);
+    old.name       = "keysb:bad";
+    CHECK(api->addKey(b.handle(), &old, nullptr) == HARNESS_E_ARGUMENT);
+
+    /* Every code has a name that leads back to it. */
+    for (int code = 1; code <= 255; ++code) {
+        char name[16];
+        CHECK(Harness_KeyNameOf(code, name, sizeof(name)) == 1);
+        CHECK(Harness_KeyCodeOf(name, std::strlen(name)) == code);
+    }
+    char name[16];
+    CHECK(Harness_KeyNameOf(0x7B, name, sizeof(name)) && std::string_view(name) == "F12");
+    CHECK(Harness_KeyNameOf('C', name, sizeof(name)) && std::string_view(name) == "C");
+    CHECK(!Harness_KeyNameOf(0, name, sizeof(name)) && !Harness_KeyNameOf(256, name, sizeof(name)));
+    CHECK(!Harness_KeyNameOf(0xA3, name, 5) && Harness_KeyCodeOf("NOPE", 4) == 0);
+}
+
 } // namespace
 
 int main() {
@@ -1294,6 +1350,9 @@ int main() {
     reset();
     testOffers(api, pump, peerDll);
 
+    reset();
+    testKeyConflicts(api);
+
     /* Mods keep the table, so it has to survive the unloading of Harness. */
     FreeLibrary(peerDll);
     FreeLibrary(harnessDll);
@@ -1306,7 +1365,7 @@ int main() {
     }
 
     if (gFailures == 0) {
-        std::printf("ALL HARNESS TESTS PASSED (15 suites including 8-thread stress & C11 checks)\n");
+        std::printf("ALL HARNESS TESTS PASSED (16 suites including 8-thread stress & C11 checks)\n");
         return 0;
     }
     std::fprintf(stderr, "HARNESS TESTS FAILED: %d failure(s)\n", gFailures);

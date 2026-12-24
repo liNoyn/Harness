@@ -97,6 +97,7 @@ public:
     HarnessStatus bindKey(char const* name, char const* keys);
     HarnessStatus pressKey(char const* name);
     HarnessStatus readKeys(HarnessReadKeyFn read, void* user);
+    HarnessStatus readKeyConflicts(char const* name, HarnessReadKeyFn read, void* user);
 
     /* Settings */
     HarnessStatus addSetting(HarnessMod mod, HarnessSetting const* setting, HarnessId* out);
@@ -178,6 +179,7 @@ private:
         std::string                   label;
         std::string                   keys;
         std::string                   canonicalChord;
+        uint32_t                      contexts{};
         void (*onPress)(void*){};
         int (*onBind)(void*, char const*){};
         void*                         user{};
@@ -213,6 +215,7 @@ private:
     static bool        isValidPattern(char const* pattern, bool& isPrefix, std::string& prefixOut);
     static bool        matchesPattern(SubEntry const& sub, std::string_view eventName);
     static std::string canonicalizeChord(std::string_view raw);
+    static bool        keysClash(KeyEntry const& a, KeyEntry const& b);
 
     ModEntry* findModLocked(HarnessMod mod);
     void      publishSystemEvent(char const* eventName, std::string_view subjectName);

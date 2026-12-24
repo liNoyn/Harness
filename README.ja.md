@@ -55,10 +55,12 @@ client.close();
 
 - `include/harness/harness.h` — C11 公開 ABI（動的ルックアップ専用、`structSize` による前方互換）
 - `include/harness/conventions.h` — 共通メディア型・優先度・HUD グループ定数・文字列コピー補助
+- `include/harness/keys.h` — キーの名前と Windows の仮想キーコードの対応（任意）
 - `include/harness/offers.h` / `offers.hpp` — 相手の MOD 名を知らずに連携するための共通規格と補助（任意）
 - `include/harness/harness.hpp` — C++20 ヘッダーオンリーラッパー（RAII、`ServiceTracker`、`ResourceWatcher`）
 - `src/core/` — ゲーム非依存のハブ本体（スレッド安全・再入安全・アンロード安全）
 - `src/host/` — LeviLamina Client ホスト接続（ログ、クライアントスレッド配送、安全シャットダウン）
+- `adapters/` — Harness 未対応の MOD をつなぐ接続 MOD（Kiln、LHolo）と、LLLayerRidge の検出例
 - `examples/` — 双方向連携サンプル（`PeerAMod.cpp` ⇄ `PeerBMod.cpp`）
 - `tests/` — ゲーム不要のテストスイート（純粋 C11 ピア DLL `peer_c.c` + 8 スレッド並行ストレステスト含む）
 

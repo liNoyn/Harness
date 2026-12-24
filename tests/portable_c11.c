@@ -5,6 +5,7 @@
 #define HARNESS_NO_FIND
 #include "harness/conventions.h"
 #include "harness/harness.h"
+#include "harness/keys.h"
 
 #include <string.h>
 

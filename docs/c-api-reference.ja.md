@@ -112,7 +112,10 @@ if (api && mod) {
 
 ### キーバインド
 - `addKey(mod, &key, &outId)` / `updateKey(mod, name, keys)` / `bindKey(name, keys)` / `pressKey(name)` / `readKeys(cb, user)`
-- 競合検出（`conflicts`）は正規化コード比較（大小文字・区切り `,`/`+`・修飾キー順序・`LCTRL` 等の別名を吸収）で算出。
+- `readKeyConflicts(name, cb, user)` — そのキーと重なる、他の MOD のキーを列挙。`readKeys` の `conflicts` はその件数。同じ MOD の中の重なりは数えない。
+- `key.contexts` — キーを使う場面。`HARNESS_KEY_IN_GAME`（画面を開いていないとき）、`HARNESS_KEY_IN_SCREEN`（画面を開いているとき）。0 は両方。場面が重ならなければ、同じキーでも重複としない。
+- キーの書き方は `harness/keys.h` の名前を `,` でつなぐ（例 `LEFT_CONTROL,C`）。大小文字、順序、`+` 区切り、`LCTRL` などの別名の違いは吸収する。`CONTROL` `SHIFT` `ALT` のように左右を付けない書き方は、左右どちらとも重なる。
+- `onBind` は `bindKey` を呼んだスレッドで動く。自分のキー設定に触れないスレッドなら 0 を返して断る。
 
 ### 設定
 - 型: `HARNESS_VAL_BOOL`, `HARNESS_VAL_INT`, `HARNESS_VAL_FLOAT`, `HARNESS_VAL_ENUM`, `HARNESS_VAL_STRING`
