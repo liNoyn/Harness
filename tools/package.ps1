@@ -21,6 +21,8 @@ function Pack([string] $name, [string] $folder) {
 if (-not (Test-Path "$root\bin\Harness\Harness.dll")) { throw "Harness is not built" }
 New-Item -ItemType Directory "$stage\Harness" | Out-Null
 Copy-Item "$root\bin\Harness\Harness.dll", "$root\bin\Harness\manifest.json", "$root\LICENSE" "$stage\Harness"
+New-Item -ItemType Directory "$stage\Harness\assets" | Out-Null
+Copy-Item "$root\bin\Harness\assets\icon.png" "$stage\Harness\assets"
 $sums = @(Pack 'Harness' 'Harness')
 
 # For mod authors
