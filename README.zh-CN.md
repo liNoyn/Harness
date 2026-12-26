@@ -43,7 +43,7 @@ Harness 本身不会在游戏中显示任何内容，玩家通常会在其他 Mo
 
 ## 在你的 Mod 中使用
 
-1. 将 `include/harness/`（或 `Harness-SDK-0.1.0.zip`）复制到你的项目中，无需链接任何 `.lib` 库。
+1. 将 `include/harness/`复制到你的项目中，无需链接任何 `.lib` 库。
 2. 在 `manifest.json` 中添加 `"optionalDependencies": [{ "name": "Harness" }]`，确保 Harness 优先加载。
 3. 在 `enable()` 中连接，在 `disable()` 中关闭：
 

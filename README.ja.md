@@ -51,7 +51,7 @@ Harness だけを入れても、見た目は何も変わりません。Harness �
 
 ## クイックスタート
 
-`include/harness/`（または `Harness-SDK-0.1.0.zip`）を自分の MOD にコピーします（C11 なら `harness.h` のみ、C++20 なら `harness.hpp`）。
+`include/harness/`を自分の MOD にコピーします（C11 なら `harness.h` のみ、C++20 なら `harness.hpp`）。
 
 ```cpp
 #include "harness/offers.hpp"

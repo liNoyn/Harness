@@ -43,7 +43,7 @@ Extract the `Harness` folder from `Harness-0.1.0.zip` into the game's `mods/` fo
 
 ## Use it in your mod
 
-1. Copy `include/harness/` (or `Harness-SDK-0.1.0.zip`) into your project. There is no library to link.
+1. Copy `include/harness/` into your project. There is no library to link.
 2. Add `"optionalDependencies": [{ "name": "Harness" }]` to your `manifest.json`, so that Harness loads first.
 3. Connect in `enable()` and close in `disable()`:
 
