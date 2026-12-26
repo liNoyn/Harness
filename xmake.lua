@@ -71,6 +71,10 @@ target("Harness")
         local out = path.join(os.projectdir(), "bin", target:name(), "include", "harness")
         os.mkdir(out)
         os.cp(path.join(os.projectdir(), "include", "harness", "*"), out)
+        -- mod lists such as ModMenu show assets/icon.png
+        local assets = path.join(os.projectdir(), "bin", target:name(), "assets")
+        os.mkdir(assets)
+        os.cp(path.join(os.projectdir(), "docs", "assets", "icon.png"), assets)
     end)
 
 target("ExamplePeerA")
