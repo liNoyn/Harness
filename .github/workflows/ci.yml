@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+env:
+  LLVM_VERSION: 23.1.6
+  LLVM_SHA256: 81f7eb520ca698eb2d5cd8bc4b8f24f7add9ed66ed40a6f722a6e6f060737c00
 jobs:
   test:
     runs-on: windows-2022 # VS 2022: the newer STL wants a newer Clang than the runner has
@@ -14,6 +17,19 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
+      # The runner's own Clang is older: its AddressSanitizer crashes on C++ exceptions
+      - name: Install LLVM
+        run: |
+          $msi = "$env:RUNNER_TEMP\llvm.msi"
+          curl.exe -fsSL --retry 3 -o $msi "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.msi"
+          if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $env:LLVM_SHA256) { throw "LLVM download does not match" }
+          $p = Start-Process msiexec -ArgumentList '/i', $msi, '/qn', '/norestart', 'INSTALL_ROOT=C:\llvm' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed ($($p.ExitCode))" }
+          $clang = Get-ChildItem C:\llvm, "$env:ProgramFiles\LLVM" -Recurse -Filter clang-cl.exe -ErrorAction SilentlyContinue |
+              Where-Object { (& $_.FullName --version | Select-Object -First 1) -match [regex]::Escape($env:LLVM_VERSION) } | Select-Object -First 1
+          if (-not $clang) { throw "clang-cl $env:LLVM_VERSION not found after install" }
+          $clang.DirectoryName | Out-File $env:GITHUB_PATH -Append
+      - run: clang-cl --version
       - run: .\tools\test.ps1
       - run: .\tools\test.ps1 -Asan
   build:
@@ -21,6 +37,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The runner's own Clang is older: its AddressSanitizer crashes on C++ exceptions
+      - name: Install LLVM
+        run: |
+          $msi = "$env:RUNNER_TEMP\llvm.msi"
+          curl.exe -fsSL --retry 3 -o $msi "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.msi"
+          if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $env:LLVM_SHA256) { throw "LLVM download does not match" }
+          $p = Start-Process msiexec -ArgumentList '/i', $msi, '/qn', '/norestart', 'INSTALL_ROOT=C:\llvm' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "msiexec failed ($($p.ExitCode))" }
+          $clang = Get-ChildItem C:\llvm, "$env:ProgramFiles\LLVM" -Recurse -Filter clang-cl.exe -ErrorAction SilentlyContinue |
+              Where-Object { (& $_.FullName --version | Select-Object -First 1) -match [regex]::Escape($env:LLVM_VERSION) } | Select-Object -First 1
+          if (-not $clang) { throw "clang-cl $env:LLVM_VERSION not found after install" }
+          $clang.DirectoryName | Out-File $env:GITHUB_PATH -Append
+      - run: clang-cl --version
       - uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: latest
@@ -32,6 +61,11 @@ jobs:
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - run: .\tools\package.ps1
+      - name: Show package install logs
+        if: failure()
+        run: |
+          Get-ChildItem "$env:LOCALAPPDATA\.xmake\cache\packages" -Recurse -Filter install.txt -ErrorAction SilentlyContinue |
+              ForEach-Object { "==== $($_.FullName)"; Get-Content $_ -Tail 80 }
       - uses: actions/upload-artifact@v4
         with:
           name: Harness
