@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/icon.png" width="128" alt="Harness icon">
+
 # Harness
 
 **Connect LeviLamina client mods without coupling.**
