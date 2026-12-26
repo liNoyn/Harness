@@ -50,11 +50,13 @@ jobs:
           if (-not $clang) { throw "clang-cl $env:LLVM_VERSION not found after install" }
           $clang.DirectoryName | Out-File $env:GITHUB_PATH -Append
       - run: clang-cl --version
+      # xmake prefers the older Clang that ships inside Visual Studio; hide it
+      - run: Rename-Item "$env:ProgramFiles\Microsoft Visual Studio\2022\Enterprise\VC\Tools\Llvm" Llvm.unused
       - uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: 3.1.2 # the version local builds use
       - run: xmake repo -u
-      - run: xmake f -y -v -D -m release
+      - run: xmake f -y -m release
       - run: |
           foreach ($target in 'Harness', 'ExamplePeerA', 'ExamplePeerB') {
               xmake build -y $target
